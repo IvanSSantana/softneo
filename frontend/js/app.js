@@ -20,27 +20,20 @@ import {
 import {
   initializeCashFlow,
   loadCashFlow,
-  resizeCashFlowChart
 } from "./features/indicators/cash-flow.js";
 
 async function initializeApp() {
-  // Cada funcionalidade registra seus próprios eventos.
   initializeProducts();
   initializePeople();
   initializeTransactions();
   initializeCashFlow();
 
-  // A navegação informa ao módulo principal qual área ficou visível.
   setupNavigation((viewName) => {
     if (viewName === "indicadores") {
-      // O canvas só é dimensionado corretamente depois de a seção aparecer.
       loadCashFlow();
-    } else {
-      resizeCashFlowChart();
-    }
+    };
   });
 
-  // Carrega os dados iniciais das áreas de estoque e transações.
   const results = await Promise.allSettled([
     loadProducts(),
     loadClients(),

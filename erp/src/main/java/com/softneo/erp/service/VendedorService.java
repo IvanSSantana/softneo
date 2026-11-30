@@ -17,10 +17,12 @@ public class VendedorService {
     this.vendedorRepository = vendedorRepository;
   }
 
+  @Transactional(readOnly = true)
   public List<Vendedor> findAll() {
     return vendedorRepository.findAll();
   }
 
+  @Transactional(readOnly = true)
   public Vendedor findById(long id) {
     return vendedorRepository.findById(id)
             .orElseThrow(() -> new RuntimeException(

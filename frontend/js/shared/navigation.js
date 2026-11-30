@@ -1,4 +1,3 @@
-// Alterna a visibilidade das seções principais sem reconstruir o HTML.
 export function setupNavigation(onViewChange = () => {}) {
   const buttons = document.querySelectorAll("[data-view-target]");
   const sections = document.querySelectorAll("#conteudo-principal > section");
