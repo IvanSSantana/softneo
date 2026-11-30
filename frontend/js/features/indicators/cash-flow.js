@@ -312,12 +312,6 @@ export async function refreshCashFlowIfVisible() {
   }
 }
 
-export function resizeCashFlowChart() {
-  if (cashFlowChart) {
-    cashFlowChart.resize();
-  }
-}
-
 export function initializeCashFlow() {
   const dateInput = document.getElementById("fluxo-data-referencia");
   dateInput.value = getTodayForDateInput();
