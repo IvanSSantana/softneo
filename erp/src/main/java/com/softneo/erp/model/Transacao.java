@@ -17,8 +17,8 @@ import java.util.List;
 public class Transacao {
 
   public Transacao(
-          Cliente cliente,
-          Vendedor vendedor,
+          Pessoa cliente,
+          Pessoa vendedor,
           Boolean tipo,
           Instant dataTransacao
   ) {
@@ -34,17 +34,17 @@ public class Transacao {
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "cliente_id", nullable = false)
-  private Cliente cliente;
+  private Pessoa cliente;
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "vendedor_id", nullable = false)
-  private Vendedor vendedor;
+  private Pessoa vendedor;
 
   // true = venda | false = compra
   @Column(nullable = false)
   private Boolean tipo;
 
-  @Column(name = "data_transacao", nullable = false, updatable = false)
+  @Column(name = "data_transacao", nullable = false)
   private Instant dataTransacao;
 
   @OneToMany(
@@ -58,14 +58,6 @@ public class Transacao {
   public void addItem(ItemTransacao item) {
     itens.add(item);
     item.setTransacao(this);
-  }
-
-  public void clearItens() {
-    for (ItemTransacao item : itens) {
-      item.setTransacao(null);
-    }
-
-    itens.clear();
   }
 
   public void removeItem(ItemTransacao item) {

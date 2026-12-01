@@ -46,4 +46,7 @@ public interface TransacaoRepository extends JpaRepository<Transacao, Long> {
           @Param("inicio") Instant inicio,
           @Param("fim") Instant fim
   );
+
+  boolean existsByCliente_Id(long id);
+  boolean existsByVendedor_Id(long id);
 }

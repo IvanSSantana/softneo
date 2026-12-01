@@ -1,22 +1,38 @@
 <!doctype html>
 <html lang="pt-BR">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Interface do mini ERP SoftNeo para gerenciamento de estoque e vendas.">
+
+  <meta
+    name="description"
+    content="SoftNeo ERP para gerenciamento de estoque, pessoas e transações comerciais."
+  >
+
   <link rel="stylesheet" href="./styles.css">
+
   <title>SoftNeo ERP</title>
+
   <script type="module" src="./js/app.js"></script>
 </head>
+
 <body>
+
   <header>
-    <img src="./svgs/logo.svg" width="175" alt="SoftNeo ERP">
+    <img
+      src="./svgs/logo.svg"
+      width="175"
+      alt="SoftNeo ERP"
+    >
   </header>
 
-  <div>
+  <div class="app-layout">
+
     <aside aria-label="Navegação principal">
       <nav>
         <ul>
+
           <li>
             <button
               type="button"
@@ -24,54 +40,146 @@
               aria-controls="view-estoque"
               aria-current="page"
             >
-              <img src="./svgs/estoque.svg" width="54" height="54" alt="" aria-hidden="true">
+              <img
+                src="./svgs/estoque.svg"
+                width="54"
+                height="54"
+                alt=""
+                aria-hidden="true"
+              >
               Estoque
             </button>
           </li>
+
           <li>
             <button
               type="button"
               data-view-target="venda"
               aria-controls="view-venda"
             >
-            <img src="./svgs/venda.svg" width="54" height="54" alt="" aria-hidden="true">
+              <img
+                src="./svgs/venda.svg"
+                width="54"
+                height="54"
+                alt=""
+                aria-hidden="true"
+              >
               Venda
             </button>
           </li>
+
+          <li>
+            <button
+              type="button"
+              data-view-target="humanos"
+              aria-controls="view-humanos"
+            >
+              <!-- TODO: Substituir por alguma lib -->
+              <svg
+                class="navigation-icon"
+                width="54"
+                height="54"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <circle
+                  cx="12"
+                  cy="8"
+                  r="4"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                />
+
+                <path
+                  d="M4 21C4 16.8 7.6 13.5 12 13.5C16.4 13.5 20 16.8 20 21"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+              </svg>
+
+              Humanos
+            </button>
+          </li>
+
           <li>
             <button
               type="button"
               data-view-target="indicadores"
               aria-controls="view-indicadores"
             >
-              <img src="./svgs/dashboard.svg" width="54" height="54" alt="" aria-hidden="true">
+              <img
+                src="./svgs/dashboard.svg"
+                width="54"
+                height="54"
+                alt=""
+                aria-hidden="true"
+              >
+
               Indicadores
             </button>
           </li>
+
         </ul>
       </nav>
     </aside>
 
     <main id="conteudo-principal">
-      <section id="view-indicadores" aria-labelledby="titulo-indicadores" hidden>
+
+      <!-- ==========================================
+           INDICADORES
+      =========================================== -->
+      <section
+        id="view-indicadores"
+        aria-labelledby="titulo-indicadores"
+        hidden
+      >
+
         <header class="indicator-page-header">
           <div>
-            <h2 id="titulo-indicadores">Indicadores comerciais</h2>
-            <p>Acompanhe as entradas, saídas e o saldo das movimentações.</p>
+            <h2 id="titulo-indicadores">
+              Indicadores comerciais
+            </h2>
+
+            <p>
+              Acompanhe as entradas, saídas e o saldo das movimentações.
+            </p>
           </div>
         </header>
 
-        <section class="cash-flow-panel" aria-labelledby="titulo-fluxo-caixa">
+        <section
+          class="cash-flow-panel"
+          aria-labelledby="titulo-fluxo-caixa"
+        >
+
           <div class="cash-flow-panel-header">
+
             <div>
-              <h3 id="titulo-fluxo-caixa">Fluxo de caixa</h3>
-              <p id="fluxo-periodo-descricao">Selecione um período para consultar as movimentações.</p>
+              <h3 id="titulo-fluxo-caixa">
+                Fluxo de caixa
+              </h3>
+
+              <p id="fluxo-periodo-descricao">
+                Selecione um período para consultar as movimentações.
+              </p>
             </div>
 
-            <form id="fluxo-filtros-form" class="cash-flow-filters">
+            <form
+              id="fluxo-filtros-form"
+              class="cash-flow-filters"
+            >
+
               <div>
-                <label for="fluxo-periodo">Visualização</label>
-                <select id="fluxo-periodo" name="periodo">
+                <label for="fluxo-periodo">
+                  Visualização
+                </label>
+
+                <select
+                  id="fluxo-periodo"
+                  name="periodo"
+                >
                   <option value="SEMANA">Semana</option>
                   <option value="MES" selected>Mês</option>
                   <option value="ANO">Ano</option>
@@ -79,32 +187,75 @@
               </div>
 
               <div>
-                <label for="fluxo-data-referencia">Data de referência</label>
-                <input type="date" id="fluxo-data-referencia" name="dataReferencia" required>
+                <label for="fluxo-data-referencia">
+                  Data de referência
+                </label>
+
+                <input
+                  type="date"
+                  id="fluxo-data-referencia"
+                  name="dataReferencia"
+                  required
+                >
               </div>
 
-              <button type="submit" id="btn-atualizar-fluxo">Atualizar gráfico</button>
+              <button
+                type="submit"
+                id="btn-atualizar-fluxo"
+              >
+                Atualizar gráfico
+              </button>
+
             </form>
           </div>
 
-          <div class="cash-flow-summary" aria-live="polite">
+          <div
+            class="cash-flow-summary"
+            aria-live="polite"
+          >
+
             <article class="cash-flow-total cash-flow-total--entries">
-              <span class="cash-flow-total-label">Entradas</span>
-              <strong id="fluxo-total-entradas">R$ 0,00</strong>
-              <span>Vendas registradas no período</span>
+              <span class="cash-flow-total-label">
+                Entradas
+              </span>
+
+              <strong id="fluxo-total-entradas">
+                R$ 0,00
+              </strong>
+
+              <span>
+                Vendas registradas no período
+              </span>
             </article>
 
             <article class="cash-flow-total cash-flow-total--outflows">
-              <span class="cash-flow-total-label">Saídas</span>
-              <strong id="fluxo-total-saidas">R$ 0,00</strong>
-              <span>Compras registradas no período</span>
+              <span class="cash-flow-total-label">
+                Saídas
+              </span>
+
+              <strong id="fluxo-total-saidas">
+                R$ 0,00
+              </strong>
+
+              <span>
+                Compras registradas no período
+              </span>
             </article>
 
             <article class="cash-flow-total cash-flow-total--balance">
-              <span class="cash-flow-total-label">Saldo do período</span>
-              <strong id="fluxo-saldo">R$ 0,00</strong>
-              <span>Entradas menos saídas</span>
+              <span class="cash-flow-total-label">
+                Saldo do período
+              </span>
+
+              <strong id="fluxo-saldo">
+                R$ 0,00
+              </strong>
+
+              <span>
+                Entradas menos saídas
+              </span>
             </article>
+
           </div>
 
           <div class="cash-flow-chart-container">
@@ -115,21 +266,56 @@
             ></canvas>
           </div>
 
-          <p id="fluxo-status" class="cash-flow-status" role="status" aria-live="polite"></p>
+          <p
+            id="fluxo-status"
+            class="cash-flow-status"
+            role="status"
+            aria-live="polite"
+          ></p>
+
         </section>
       </section>
-      <section id="view-estoque" aria-labelledby="titulo-estoque">
+
+
+      <!-- ==========================================
+           ESTOQUE / PRODUTOS
+      =========================================== -->
+      <section
+        id="view-estoque"
+        aria-labelledby="titulo-estoque"
+      >
+
         <header>
-          <h2 id="titulo-estoque">Estoque</h2>
-          <button type="button" id="btn-novo-produto">Cadastrar produto</button>
+          <h2 id="titulo-estoque">
+            Estoque
+          </h2>
+
+          <button
+            type="button"
+            id="btn-novo-produto"
+          >
+            Cadastrar produto
+          </button>
         </header>
 
+        <!-- Formulário de produto -->
         <form id="produto-form" hidden>
-          <h3 id="produto-form-titulo">Novo produto</h3>
-          <input type="hidden" id="produto-id" name="id">
+
+          <h3 id="produto-form-titulo">
+            Novo produto
+          </h3>
+
+          <input
+            type="hidden"
+            id="produto-id"
+            name="id"
+          >
 
           <div>
-            <label for="produto-nome">Nome</label>
+            <label for="produto-nome">
+              Nome
+            </label>
+
             <input
               type="text"
               id="produto-nome"
@@ -140,7 +326,10 @@
           </div>
 
           <div>
-            <label for="produto-descricao">Descrição</label>
+            <label for="produto-descricao">
+              Descrição
+            </label>
+
             <textarea
               id="produto-descricao"
               name="descricao"
@@ -150,7 +339,10 @@
           </div>
 
           <div>
-            <label for="produto-preco">Preço</label>
+            <label for="produto-preco">
+              Preço
+            </label>
+
             <input
               type="number"
               id="produto-preco"
@@ -162,7 +354,10 @@
           </div>
 
           <div>
-            <label for="produto-quantidade">Quantidade</label>
+            <label for="produto-quantidade">
+              Quantidade
+            </label>
+
             <input
               type="number"
               id="produto-quantidade"
@@ -174,29 +369,65 @@
           </div>
 
           <div class="form-actions">
-            <button type="submit">Salvar produto</button>
-            <button type="button" id="btn-cancelar-produto">Cancelar</button>
+            <button type="submit">
+              Salvar produto
+            </button>
+
+            <button
+              type="button"
+              id="btn-cancelar-produto"
+            >
+              Cancelar
+            </button>
           </div>
+
         </form>
 
-        <form id="produto-pesquisa-form" role="search">
-          <label for="produto-pesquisa">Pesquisar produto pelo nome</label>
+        <!-- Pesquisa de produtos -->
+        <form
+          id="produto-pesquisa-form"
+          role="search"
+        >
+
+          <label for="produto-pesquisa">
+            Pesquisar produto pelo nome
+          </label>
+
           <input
             type="search"
             id="produto-pesquisa"
             name="nome"
             placeholder="Digite o nome do produto"
           >
-          <button type="submit">Pesquisar</button>
-          <button type="button" id="btn-limpar-pesquisa">Limpar</button>
+
+          <button type="submit">
+            Pesquisar
+          </button>
+
+          <button
+            type="button"
+            id="btn-limpar-pesquisa"
+          >
+            Limpar
+          </button>
+
         </form>
 
-        <p id="produto-status" role="status" aria-live="polite"></p>
+        <p
+          id="produto-status"
+          role="status"
+          aria-live="polite"
+        ></p>
 
+        <!-- Tabela de produtos -->
         <div class="table-scroll">
-          <p class="table-caption">Produtos cadastrados no estoque</p>
-          
+
+          <p class="table-caption">
+            Produtos cadastrados no estoque
+          </p>
+
           <table>
+
             <thead>
               <tr>
                 <th scope="col">ID</th>
@@ -208,64 +439,135 @@
                 <th scope="col">Ações</th>
               </tr>
             </thead>
+
             <tbody id="produtos-tbody">
               <tr>
-                <td colspan="7">Carregando produtos...</td>
+                <td colspan="7">
+                  Carregando produtos...
+                </td>
               </tr>
             </tbody>
+
           </table>
         </div>
+
       </section>
 
-      <section id="view-venda" aria-labelledby="titulo-venda" hidden>
+
+      <!-- ==========================================
+           VENDA / TRANSAÇÕES
+      =========================================== -->
+      <section
+        id="view-venda"
+        aria-labelledby="titulo-venda"
+        hidden
+      >
+
         <header>
-          <h2 id="titulo-venda">Venda / Transações</h2>
+          <h2 id="titulo-venda">
+            Venda / Transações
+          </h2>
         </header>
 
         <section aria-labelledby="titulo-nova-transacao">
-          <h3 id="titulo-nova-transacao">Registrar transação</h3>
+
+          <h3 id="titulo-nova-transacao">
+            Registrar transação
+          </h3>
 
           <form id="transacao-form">
-            <input type="hidden" id="transacao-id" name="id">
+
+            <input
+              type="hidden"
+              id="transacao-id"
+              name="id"
+            >
 
             <div class="transaction-header-fields">
+
               <div>
-                <label for="transacao-cliente">Cliente</label>
-                <select id="transacao-cliente" name="clienteId" required>
-                  <option value="">Selecione um cliente</option>
+                <label for="transacao-cliente">
+                  Cliente
+                </label>
+
+                <select
+                  id="transacao-cliente"
+                  name="clienteId"
+                  required
+                >
+                  <option value="">
+                    Selecione um cliente
+                  </option>
                 </select>
               </div>
 
               <div>
-                <label for="transacao-vendedor">Vendedor</label>
-                <select id="transacao-vendedor" name="vendedorId" required>
-                  <option value="">Selecione um vendedor</option>
+                <label for="transacao-vendedor">
+                  Vendedor
+                </label>
+
+                <select
+                  id="transacao-vendedor"
+                  name="vendedorId"
+                  required
+                >
+                  <option value="">
+                    Selecione um vendedor
+                  </option>
                 </select>
               </div>
 
               <div>
-                <label for="transacao-tipo">Tipo da transação</label>
-                <select id="transacao-tipo" name="tipo" required>
-                  <option value="">Selecione o tipo</option>
-                  <option value="true">Venda (retira do estoque)</option>
-                  <option value="false">Compra (adiciona ao estoque)</option>
+                <label for="transacao-tipo">
+                  Tipo da transação
+                </label>
+
+                <select
+                  id="transacao-tipo"
+                  name="tipo"
+                  required
+                >
+                  <option value="">
+                    Selecione o tipo
+                  </option>
+
+                  <option value="true">
+                    Venda (retira do estoque)
+                  </option>
+
+                  <option value="false">
+                    Compra (adiciona ao estoque)
+                  </option>
                 </select>
               </div>
+
             </div>
 
             <fieldset class="transaction-items-fieldset">
-              <legend>Produtos da transação</legend>
+
+              <legend>
+                Produtos da transação
+              </legend>
 
               <div class="transaction-item-inputs">
+
                 <div>
-                  <label for="transacao-produto">Produto</label>
+                  <label for="transacao-produto">
+                    Produto
+                  </label>
+
                   <select id="transacao-produto" name="produtoId">
-                    <option value="">Selecione um produto</option>
+                    <option value="">
+                      Selecione um produto
+                    </option>
                   </select>
                 </div>
 
                 <div>
-                  <label for="transacao-quantidade">Quantidade</label>
+                  <label for="transacao-quantidade">
+                    Quantidade
+                  </label>
+
                   <input
                     type="number"
                     id="transacao-quantidade"
@@ -277,7 +579,10 @@
                 </div>
 
                 <div>
-                  <label for="transacao-preco-unitario">Preço unitário</label>
+                  <label for="transacao-preco-unitario">
+                    Preço unitário
+                  </label>
+
                   <input
                     type="number"
                     id="transacao-preco-unitario"
@@ -287,13 +592,23 @@
                   >
                 </div>
 
-                <button type="button" id="btn-adicionar-item">Adicionar produto</button>
+                <button
+                  type="button"
+                  id="btn-adicionar-item"
+                >
+                  Adicionar produto
+                </button>
+
               </div>
 
               <div class="table-scroll">
-                <p class="table-caption">Itens que serão incluídos na transação</p>
+
+                <p class="table-caption">
+                  Itens que serão incluídos na transação
+                </p>
 
                 <table class="transaction-items-table">
+
                   <thead>
                     <tr>
                       <th scope="col">Produto</th>
@@ -303,30 +618,68 @@
                       <th scope="col">Ações</th>
                     </tr>
                   </thead>
+
                   <tbody id="itens-transacao-tbody">
-                    <tr><td colspan="5">Adicione pelo menos um produto.</td></tr>
+                    <tr>
+                      <td colspan="5">
+                        Adicione pelo menos um produto.
+                      </td>
+                    </tr>
                   </tbody>
+
                 </table>
               </div>
+
             </fieldset>
 
-            <p id="transacao-total">Total da transação: R$ 0,00</p>
+            <p id="transacao-total">
+              Total da transação: R$ 0,00
+            </p>
 
             <div class="transaction-form-actions">
-              <button type="submit" id="btn-salvar-transacao">Registrar transação</button>
-              <button type="button" id="btn-cancelar-transacao" hidden>Cancelar edição</button>
+
+              <button
+                type="submit"
+                id="btn-salvar-transacao"
+              >
+                Registrar transação
+              </button>
+
+              <button
+                type="button"
+                id="btn-cancelar-transacao"
+                hidden
+              >
+                Cancelar edição
+              </button>
+
             </div>
+
           </form>
 
-          <p id="transacao-status" role="status" aria-live="polite"></p>
+          <p
+            id="transacao-status"
+            role="status"
+            aria-live="polite"
+          ></p>
+
         </section>
 
+        <!-- Histórico -->
         <section aria-labelledby="titulo-transacoes">
-          <h3 id="titulo-transacoes">Transações cadastradas</h3>
+
+          <h3 id="titulo-transacoes">
+            Transações cadastradas
+          </h3>
+
           <div class="table-scroll">
-            <p class="table-caption">Histórico de compras e vendas</p>
+
+            <p class="table-caption">
+              Histórico de compras e vendas
+            </p>
 
             <table>
+
               <thead>
                 <tr>
                   <th scope="col">ID</th>
@@ -339,84 +692,175 @@
                   <th scope="col">Ações</th>
                 </tr>
               </thead>
+
               <tbody id="transacoes-tbody">
-                <tr><td colspan="8">Carregando transações...</td></tr>
+                <tr>
+                  <td colspan="8">
+                    Carregando transações...
+                  </td>
+                </tr>
               </tbody>
+
             </table>
           </div>
+
         </section>
 
-        <section aria-labelledby="titulo-cadastros-auxiliares">
-          <h3 id="titulo-cadastros-auxiliares">Cadastros auxiliares</h3>
-
-          <details>
-            <summary>Gerenciar clientes</summary>
-            <form id="cliente-form">
-              <input type="hidden" id="cliente-id" name="id">
-              <label for="cliente-nome">Nome do cliente</label>
-              <input type="text" id="cliente-nome" name="nome" maxlength="100" required>
-              <div class="form-actions">
-                <button type="submit">Salvar cliente</button>
-                <button type="button" id="btn-cancelar-cliente" hidden>Cancelar edição</button>
-              </div>
-            </form>
-            <p id="cliente-status" role="status" aria-live="polite"></p>
-
-            <div class="table-scroll">
-              <p class="table-caption">Clientes cadastrados</p>
-
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">ID</th>
-                    <th scope="col">Nome</th>
-                    <th scope="col">Ações</th>
-                  </tr>
-                </thead>
-                <tbody id="clientes-tbody">
-                  <tr><td colspan="3">Carregando clientes...</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </details>
-
-          <details>
-            <summary>Gerenciar vendedores</summary>
-            <form id="vendedor-form">
-              <input type="hidden" id="vendedor-id" name="id">
-              <label for="vendedor-nome">Nome do vendedor</label>
-              <input type="text" id="vendedor-nome" name="nome" maxlength="100" required>
-              <div class="form-actions">
-                <button type="submit">Salvar vendedor</button>
-                <button type="button" id="btn-cancelar-vendedor" hidden>Cancelar edição</button>
-              </div>
-            </form>
-            <p id="vendedor-status" role="status" aria-live="polite"></p>
-
-            <div class="table-scroll">
-              <p class="table-caption">Vendedores cadastrados</p>
-
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">ID</th>
-                    <th scope="col">Nome</th>
-                    <th scope="col">Ações</th>
-                  </tr>
-                </thead>
-                <tbody id="vendedores-tbody">
-                  <tr><td colspan="3">Carregando vendedores...</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </details>
-        </section>
       </section>
+
+
+      <!-- ==========================================
+           HUMANOS / PESSOAS
+      =========================================== -->
+      <section
+        id="view-humanos"
+        aria-labelledby="titulo-humanos"
+        hidden
+      >
+
+        <header>
+          <h2 id="titulo-humanos">
+            Humanos
+          </h2>
+
+          <button
+            type="button"
+            id="btn-nova-pessoa"
+          >
+            Cadastrar pessoa
+          </button>
+        </header>
+
+        <!-- Formulário de pessoa -->
+        <form id="pessoa-form" hidden>
+
+          <h3 id="pessoa-form-titulo">
+            Nova pessoa
+          </h3>
+
+          <input
+            type="hidden"
+            id="pessoa-id"
+            name="id"
+          >
+
+          <div>
+            <label for="pessoa-nome">
+              Nome
+            </label>
+
+            <input
+              type="text"
+              id="pessoa-nome"
+              name="nome"
+              maxlength="100"
+              required
+            >
+          </div>
+
+          <div>
+            <label for="pessoa-contato">
+              Contato
+            </label>
+
+            <input
+              type="text"
+              id="pessoa-contato"
+              name="contato"
+              maxlength="150"
+              placeholder="Telefone, e-mail ou outro contato"
+            >
+          </div>
+
+          <div>
+            <label for="pessoa-natureza">
+              Natureza
+            </label>
+
+            <select
+              id="pessoa-natureza"
+              name="natureza"
+              required
+            >
+              <option value="">
+                Selecione a natureza
+              </option>
+
+              <option value="FISICA">
+                Pessoa física
+              </option>
+
+              <option value="JURIDICA">
+                Pessoa jurídica
+              </option>
+
+              <option value="NAO_INFORMADA">
+                Não informada
+              </option>
+            </select>
+          </div>
+
+          <div class="form-actions">
+
+            <button type="submit">
+              Salvar pessoa
+            </button>
+
+            <button
+              type="button"
+              id="btn-cancelar-pessoa"
+            >
+              Cancelar
+            </button>
+
+          </div>
+
+        </form>
+
+        <p
+          id="pessoa-status"
+          role="status"
+          aria-live="polite"
+        ></p>
+
+        <!-- Tabela de pessoas -->
+        <div class="table-scroll">
+
+          <p class="table-caption">
+            Pessoas cadastradas
+          </p>
+
+          <table>
+
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Nome</th>
+                <th scope="col">Contato</th>
+                <th scope="col">Natureza</th>
+                <th scope="col">Ações</th>
+              </tr>
+            </thead>
+
+            <tbody id="pessoas-tbody">
+              <tr>
+                <td colspan="5">
+                  Carregando pessoas...
+                </td>
+              </tr>
+            </tbody>
+
+          </table>
+        </div>
+
+      </section>
+
     </main>
   </div>
 
   <footer>
-    <p>SoftNeo ERP © 2026</p>
+    <p>SoftNeo ERP</p>
   </footer>
+
 </body>
 </html>

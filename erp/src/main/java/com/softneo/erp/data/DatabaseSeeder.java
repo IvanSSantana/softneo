@@ -1,19 +1,16 @@
 package com.softneo.erp.data;
 
-import com.softneo.erp.dto.requests.ClienteSaveRequest;
 import com.softneo.erp.dto.requests.ItemTransacaoSaveRequest;
+import com.softneo.erp.dto.requests.PessoaSaveRequest;
 import com.softneo.erp.dto.requests.ProdutoSaveRequest;
 import com.softneo.erp.dto.requests.TransacaoSaveRequest;
-import com.softneo.erp.dto.requests.VendedorSaveRequest;
-import com.softneo.erp.repository.ClienteRepository;
+import com.softneo.erp.enums.NaturezaPessoa;
+import com.softneo.erp.repository.PessoaRepository;
 import com.softneo.erp.repository.ProdutoRepository;
 import com.softneo.erp.repository.TransacaoRepository;
-import com.softneo.erp.repository.VendedorRepository;
-import com.softneo.erp.service.ClienteService;
+import com.softneo.erp.service.PessoaService;
 import com.softneo.erp.service.ProdutoService;
 import com.softneo.erp.service.TransacaoService;
-import com.softneo.erp.service.VendedorService;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -39,32 +36,26 @@ public class DatabaseSeeder implements CommandLineRunner {
   private static final ZoneId FUSO_HORARIO_ERP = ZoneId.of("America/Sao_Paulo");
 
   private final ProdutoService produtoService;
-  private final ClienteService clienteService;
-  private final VendedorService vendedorService;
+  private final PessoaService pessoaService;
   private final TransacaoService transacaoService;
 
   private final ProdutoRepository produtoRepository;
-  private final ClienteRepository clienteRepository;
-  private final VendedorRepository vendedorRepository;
+  private final PessoaRepository pessoaRepository;
   private final TransacaoRepository transacaoRepository;
 
   public DatabaseSeeder(
           ProdutoService produtoService,
-          ClienteService clienteService,
-          VendedorService vendedorService,
+          PessoaService pessoaService,
           TransacaoService transacaoService,
           ProdutoRepository produtoRepository,
-          ClienteRepository clienteRepository,
-          VendedorRepository vendedorRepository,
+          PessoaRepository pessoaRepository,
           TransacaoRepository transacaoRepository
   ) {
     this.produtoService = produtoService;
-    this.clienteService = clienteService;
-    this.vendedorService = vendedorService;
+    this.pessoaService = pessoaService;
     this.transacaoService = transacaoService;
     this.produtoRepository = produtoRepository;
-    this.clienteRepository = clienteRepository;
-    this.vendedorRepository = vendedorRepository;
+    this.pessoaRepository = pessoaRepository;
     this.transacaoRepository = transacaoRepository;
   }
 
@@ -113,13 +104,43 @@ public class DatabaseSeeder implements CommandLineRunner {
             16
     );
 
-    Long mariana = criarCliente("Mariana Oliveira");
-    Long carlos = criarCliente("Carlos Henrique Almeida");
-    Long mercado = criarCliente("Mercado Bom Preço Ltda.");
+    // Não existe classificação cliente/vendedor no cadastro Pessoa.
+    // A mesma coleção de pessoas é utilizada nos dois relacionamentos da Transacao.
+    Long mariana = criarPessoa(
+            "Mariana Oliveira",
+            "mariana.oliveira@example.com",
+            NaturezaPessoa.FISICA
+    );
 
-    Long ana = criarVendedor("Ana Paula Souza");
-    Long rafael = criarVendedor("Rafael Martins");
-    Long distribuidora = criarVendedor("Tech Distribuidora Ltda.");
+    Long carlos = criarPessoa(
+            "Carlos Henrique Almeida",
+            "carlos.almeida@example.com",
+            NaturezaPessoa.FISICA
+    );
+
+    Long mercado = criarPessoa(
+            "Mercado Bom Preço Ltda.",
+            "contato@mercadobompreco.example",
+            NaturezaPessoa.JURIDICA
+    );
+
+    Long ana = criarPessoa(
+            "Ana Paula Souza",
+            "ana.souza@example.com",
+            NaturezaPessoa.FISICA
+    );
+
+    Long rafael = criarPessoa(
+            "Rafael Martins",
+            "rafael.martins@example.com",
+            NaturezaPessoa.FISICA
+    );
+
+    Long distribuidora = criarPessoa(
+            "Tech Distribuidora Ltda.",
+            "vendas@techdistribuidora.example",
+            NaturezaPessoa.JURIDICA
+    );
 
     criarTransacao(
             mercado, distribuidora, false, 29,
@@ -186,13 +207,12 @@ public class DatabaseSeeder implements CommandLineRunner {
             item(notebook, 1, "4099.90")
     );
 
-    log.info("Seeder concluído: 5 produtos, 3 clientes, 3 vendedores e 10 transações.");
+    log.info("Seeder concluído: 5 produtos, 6 pessoas e 10 transações.");
   }
 
   private boolean bancoJaPossuiDados() {
     return produtoRepository.count() > 0
-            || clienteRepository.count() > 0
-            || vendedorRepository.count() > 0
+            || pessoaRepository.count() > 0
             || transacaoRepository.count() > 0;
   }
 
@@ -212,12 +232,14 @@ public class DatabaseSeeder implements CommandLineRunner {
     ).id();
   }
 
-  private Long criarCliente(String nome) {
-    return clienteService.save(new ClienteSaveRequest(nome)).getId();
-  }
-
-  private Long criarVendedor(String nome) {
-    return vendedorService.save(new VendedorSaveRequest(nome)).getId();
+  private Long criarPessoa(
+          String nome,
+          String contato,
+          NaturezaPessoa natureza
+  ) {
+    return pessoaService.save(
+            new PessoaSaveRequest(nome, contato, natureza)
+    ).id();
   }
 
   private void criarTransacao(

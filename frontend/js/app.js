@@ -8,8 +8,7 @@ import {
 
 import {
   initializePeople,
-  loadClients,
-  loadSellers
+  loadPeople
 } from "./features/people/people.js";
 
 import {
@@ -36,8 +35,7 @@ async function initializeApp() {
 
   const results = await Promise.allSettled([
     loadProducts(),
-    loadClients(),
-    loadSellers(),
+    loadPeople(),
     loadTransactions()
   ]);
 
