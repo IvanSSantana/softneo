@@ -21,11 +21,14 @@ import {
   loadCashFlow,
 } from "./features/indicators/cash-flow.js";
 
+import { initializeExport } from "./features/export/export.js";
+
 async function initializeApp() {
   initializeProducts();
   initializePeople();
   initializeTransactions();
   initializeCashFlow();
+  initializeExport();
 
   setupNavigation((viewName) => {
     if (viewName === "indicadores") {

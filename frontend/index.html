@@ -122,15 +122,48 @@
             </button>
           </li>
 
+          <li>
+            <button
+                    type="button"
+                    data-view-target="exportacao"
+                    aria-controls="view-exportacao"
+            >
+              <svg
+                      class="navigation-icon"
+                      width="54"
+                      height="54"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      aria-hidden="true"
+                      focusable="false"
+              >
+                <path
+                        d="M12 3V15M12 15L7 10M12 15L17 10"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                />
+                <path
+                        d="M5 16V20H19V16"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                />
+              </svg>
+
+              Exportação
+            </button>
+          </li>
+
         </ul>
       </nav>
     </aside>
 
     <main id="conteudo-principal">
 
-      <!-- ==========================================
-           INDICADORES
-      =========================================== -->
+      <!-- INDICADORES -->
       <section
         id="view-indicadores"
         aria-labelledby="titulo-indicadores"
@@ -277,9 +310,7 @@
       </section>
 
 
-      <!-- ==========================================
-           ESTOQUE / PRODUTOS
-      =========================================== -->
+      <!-- ESTOQUE / PRODUTOS -->
       <section
         id="view-estoque"
         aria-labelledby="titulo-estoque"
@@ -454,9 +485,7 @@
       </section>
 
 
-      <!-- ==========================================
-           VENDA / TRANSAÇÕES
-      =========================================== -->
+      <!-- VENDA / TRANSAÇÕES -->
       <section
         id="view-venda"
         aria-labelledby="titulo-venda"
@@ -709,9 +738,7 @@
       </section>
 
 
-      <!-- ==========================================
-           HUMANOS / PESSOAS
-      =========================================== -->
+      <!-- HUMANOS / PESSOAS -->
       <section
         id="view-humanos"
         aria-labelledby="titulo-humanos"
@@ -853,6 +880,86 @@
           </table>
         </div>
 
+      </section>
+
+      <!-- EXPORTAÇÃO -->
+
+      <section
+              id="view-exportacao"
+              aria-labelledby="titulo-exportacao"
+              hidden
+      >
+        <header class="export-page-header">
+          <h2 id="titulo-exportacao">
+            Exportação para Excel
+          </h2>
+
+          <p>
+            Gere um arquivo Excel com os dados atuais cadastrados no SoftNeo.
+          </p>
+        </header>
+
+        <section
+                class="export-panel"
+                aria-labelledby="titulo-exportacao-completa"
+        >
+          <div>
+            <h3 id="titulo-exportacao-completa">
+              Relatório completo
+            </h3>
+
+            <p>
+              O arquivo reúne os cadastros e o histórico de movimentações
+              em planilhas separadas. A exportação não altera nenhum dado
+              do sistema.
+            </p>
+          </div>
+
+          <ul class="export-sheet-list">
+            <li>
+              <strong>Resumo:</strong>
+              totais e indicadores gerais do arquivo.
+            </li>
+
+            <li>
+              <strong>Estoque:</strong>
+              produtos, preços, quantidades e valor em estoque.
+            </li>
+
+            <li>
+              <strong>Pessoas:</strong>
+              pessoas cadastradas e suas naturezas.
+            </li>
+
+            <li>
+              <strong>Transações:</strong>
+              compras e vendas, com cliente, vendedor e total.
+            </li>
+
+            <li>
+              <strong>Itens:</strong>
+              detalhamento dos produtos de cada transação.
+            </li>
+
+            <li>
+              <strong>Fluxo de Caixa:</strong>
+              entradas, saídas e saldo diário.
+            </li>
+          </ul>
+
+          <button
+                  type="button"
+                  id="btn-exportar-excel"
+          >
+            Baixar arquivo Excel (.xlsx)
+          </button>
+
+          <p
+                  id="exportacao-status"
+                  role="status"
+                  aria-live="polite"
+          ></p>
+        </section>
       </section>
 
     </main>

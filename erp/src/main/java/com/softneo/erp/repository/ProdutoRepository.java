@@ -10,4 +10,5 @@ import java.util.Optional;
 @Repository
 public interface ProdutoRepository extends JpaRepository<Produto, Long> {
   Optional<List<Produto>> findByNomeNormalizadoContaining(String nome);
+  List<Produto> findAllByOrderByNomeAsc();
 }
