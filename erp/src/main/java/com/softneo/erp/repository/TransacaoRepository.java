@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,6 +21,17 @@ public interface TransacaoRepository extends JpaRepository<Transacao, Long> {
           "itens.produto"
   })
   List<Transacao> findAllByOrderByDataTransacaoDesc();
+
+  @Query("""
+    SELECT DISTINCT t
+    FROM Transacao t
+    LEFT JOIN FETCH t.cliente
+    LEFT JOIN FETCH t.vendedor
+    LEFT JOIN FETCH t.itens item
+    LEFT JOIN FETCH item.produto
+    WHERE t.id IN :ids
+    """)
+  List<Transacao> findWithDetailsByIdIn(@Param("ids") Collection<Long> ids);
 
   @Override
   @EntityGraph(attributePaths = {
@@ -43,8 +55,8 @@ public interface TransacaoRepository extends JpaRepository<Transacao, Long> {
     ORDER BY t.dataTransacao
     """)
   List<FluxoCaixaProjection> findCashFlowData(
-          @Param("inicio") Instant inicio,
-          @Param("fim") Instant fim
+          @Param("inicio") Instant start,
+          @Param("fim") Instant end
   );
 
   boolean existsByCliente_Id(long id);

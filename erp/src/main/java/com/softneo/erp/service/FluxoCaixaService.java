@@ -1,4 +1,3 @@
-
 package com.softneo.erp.service;
 
 import com.softneo.erp.dto.responses.FluxoCaixaPontoResponse;
@@ -6,7 +5,6 @@ import com.softneo.erp.dto.responses.FluxoCaixaResponse;
 import com.softneo.erp.enums.PeriodoFluxoCaixaGrafico;
 import com.softneo.erp.repository.TransacaoRepository;
 import com.softneo.erp.repository.projection.FluxoCaixaProjection;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +16,7 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -26,213 +25,176 @@ import java.util.Map;
 @Service
 public class FluxoCaixaService {
 
-  private static final Locale LOCALE = Locale.forLanguageTag("pt-BR");
-  private static final ZoneId ZONE_ID = ZoneId.of("America/Sao_Paulo");
+    private static final Locale LOCALE = Locale.forLanguageTag("pt-BR");
+    private static final ZoneId ZONE_ID = ZoneId.of("America/Sao_Paulo");
+    private static final BigDecimal ZERO = BigDecimal.ZERO;
 
-  private final TransacaoRepository transacaoRepository;
+    private final TransacaoRepository transactionRepository;
 
-  public FluxoCaixaService(TransacaoRepository transacaoRepository) {
-    this.transacaoRepository = transacaoRepository;
-  }
+    public FluxoCaixaService(TransacaoRepository transactionRepository) {
+        this.transactionRepository = transactionRepository;
+    }
 
-  @Transactional(readOnly = true)
-  public FluxoCaixaResponse findCashFlow(
-          PeriodoFluxoCaixaGrafico periodo,
-          Instant dataReferencia
-  ) {
+    @Transactional(readOnly = true)
+    public FluxoCaixaResponse findCashFlow(
+            PeriodoFluxoCaixaGrafico period,
+            Instant referenceDate
+    ) {
+        Instant start = calculateStart(period, referenceDate);
+        Instant end = calculateEnd(period, start);
 
-    Instant inicio = calcularInicio(periodo, dataReferencia);
+        List<FluxoCaixaProjection> transactions = transactionRepository
+                .findCashFlowData(start, end);
 
-    Instant fim = calcularFim(periodo, inicio);
-
-    List<FluxoCaixaProjection> transacoes =
-            transacaoRepository.findCashFlowData(
-                    inicio,
-                    fim
-            );
-
-    Map<Instant, ValoresFluxo> agrupamento =
-            inicializarAgrupamentoPorData(periodo, inicio, fim);
-
-    for (FluxoCaixaProjection transacao : transacoes) {
-
-      Instant data = transacao.getDataTransacao();
-
-      Instant dataGrupo = obterDataGrupo(periodo, data);
-
-      ValoresFluxo valores = agrupamento.get(dataGrupo);
-
-      if (valores == null) {
-        continue;
-      }
-
-      BigDecimal total = transacao.getTotal() != null
-              ? transacao.getTotal()
-              : BigDecimal.ZERO;
-
-      if (transacao.getTipo() == true) {
-        valores.entradas = valores.entradas.add(total);
-      }
-
-      else if (transacao.getTipo() == false) {
-        valores.saidas = valores.saidas.add(total);
-      }
-
-      else {
-        throw new IllegalStateException(
-                "Foi encontrada uma transação sem tipo definido."
+        Map<Instant, CashFlowValues> groupedByDate = initializeGroupingByDate(
+                period,
+                start,
+                end
         );
-      }
+
+        for (FluxoCaixaProjection transaction : transactions) {
+            Instant transactionDate = transaction.getDataTransacao();
+            Instant groupDate = getGroupDate(period, transactionDate);
+            CashFlowValues values = groupedByDate.get(groupDate);
+
+            if (values == null) {
+                continue;
+            }
+
+            BigDecimal amount = transaction.getTotal() == null
+                    ? ZERO
+                    : transaction.getTotal();
+
+            if (Boolean.TRUE.equals(transaction.getTipo())) {
+                values.entries = values.entries.add(amount);
+            } else if (Boolean.FALSE.equals(transaction.getTipo())) {
+                values.outflows = values.outflows.add(amount);
+            } else {
+                throw new IllegalStateException(
+                        "Foi encontrada uma transação sem tipo definido."
+                );
+            }
+        }
+
+        List<FluxoCaixaPontoResponse> points = new ArrayList<>();
+        BigDecimal accumulatedBalance = ZERO;
+
+        for (Map.Entry<Instant, CashFlowValues> entry : groupedByDate.entrySet()) {
+            Instant date = entry.getKey();
+            BigDecimal entries = entry.getValue().entries;
+            BigDecimal outflows = entry.getValue().outflows;
+
+            accumulatedBalance = accumulatedBalance.add(entries).subtract(outflows);
+
+            points.add(new FluxoCaixaPontoResponse(
+                    date,
+                    generateLabel(period, date),
+                    entries,
+                    outflows,
+                    accumulatedBalance
+            ));
+        }
+
+        BigDecimal totalEntries = points.stream()
+                .map(FluxoCaixaPontoResponse::entradas)
+                .reduce(ZERO, BigDecimal::add);
+
+        BigDecimal totalOutflows = points.stream()
+                .map(FluxoCaixaPontoResponse::saidas)
+                .reduce(ZERO, BigDecimal::add);
+
+        BigDecimal periodBalance = totalEntries.subtract(totalOutflows);
+
+        return new FluxoCaixaResponse(
+                period,
+                start,
+                end,
+                totalEntries,
+                totalOutflows,
+                periodBalance,
+                points
+        );
     }
 
-    List<FluxoCaixaPontoResponse> pontos = agrupamento.entrySet()
-            .stream()
-            .map(entry -> {
+    private Instant calculateStart(
+            PeriodoFluxoCaixaGrafico period,
+            Instant referenceDate
+    ) {
+        ZonedDateTime date = referenceDate.atZone(ZONE_ID);
 
-              Instant data = entry.getKey();
+        ZonedDateTime start = switch (period) {
+            case SEMANA -> date
+                    .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+                    .truncatedTo(ChronoUnit.DAYS);
+            case MES -> date
+                    .withDayOfMonth(1)
+                    .truncatedTo(ChronoUnit.DAYS);
+            case ANO -> date
+                    .withDayOfYear(1)
+                    .truncatedTo(ChronoUnit.DAYS);
+        };
 
-              BigDecimal entradas = entry.getValue().entradas;
-              BigDecimal saidas = entry.getValue().saidas;
-
-              BigDecimal saldo = entradas.subtract(saidas);
-
-              return new FluxoCaixaPontoResponse(
-                      data,
-                      gerarRotulo(periodo, data),
-                      entradas,
-                      saidas,
-                      saldo
-              );
-            })
-            .toList();
-
-    BigDecimal totalEntradas = pontos.stream()
-            .map(FluxoCaixaPontoResponse::entradas)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-    BigDecimal totalSaidas = pontos.stream()
-            .map(FluxoCaixaPontoResponse::saidas)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-    BigDecimal saldo = totalEntradas.subtract(totalSaidas);
-
-    return new FluxoCaixaResponse(
-            periodo,
-            inicio,
-            fim,
-            totalEntradas,
-            totalSaidas,
-            saldo,
-            pontos
-    );
-  }
-
-  private Instant calcularInicio(
-          PeriodoFluxoCaixaGrafico periodo,
-          Instant referencia
-  ) {
-
-    ZonedDateTime data = referencia.atZone(ZONE_ID);
-
-    ZonedDateTime inicio = switch (periodo) {
-
-      case SEMANA -> data
-              .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-              .truncatedTo(ChronoUnit.DAYS);
-
-      case MES -> data
-              .withDayOfMonth(1)
-              .truncatedTo(ChronoUnit.DAYS);
-
-      case ANO -> data
-              .withDayOfYear(1)
-              .truncatedTo(ChronoUnit.DAYS);
-    };
-
-    return inicio.toInstant();
-  }
-
-  private Instant calcularFim(
-          PeriodoFluxoCaixaGrafico periodo,
-          Instant inicio
-  ) {
-
-    ZonedDateTime inicioLocal = inicio.atZone(ZONE_ID);
-
-    ZonedDateTime fim = switch (periodo) {
-      case SEMANA -> inicioLocal.plusWeeks(1);
-      case MES -> inicioLocal.plusMonths(1);
-      case ANO -> inicioLocal.plusYears(1);
-    };
-
-    return fim.toInstant();
-  }
-
-  private Map<Instant, ValoresFluxo> inicializarAgrupamentoPorData(
-          PeriodoFluxoCaixaGrafico periodo,
-          Instant inicio,
-          Instant fim
-  ) {
-
-    Map<Instant, ValoresFluxo> agrupamentoPorData = new LinkedHashMap<>();
-
-    ZonedDateTime atual = inicio.atZone(ZONE_ID);
-    ZonedDateTime limite = fim.atZone(ZONE_ID);
-
-    while (atual.isBefore(limite)) {
-
-      agrupamentoPorData.put(atual.toInstant(), new ValoresFluxo());
-
-      atual = periodo == PeriodoFluxoCaixaGrafico.ANO
-              ? atual.plusMonths(1)
-              : atual.plusDays(1);
+        return start.toInstant();
     }
 
-    return agrupamentoPorData;
-  }
+    private Instant calculateEnd(PeriodoFluxoCaixaGrafico period, Instant start) {
+        ZonedDateTime localStart = start.atZone(ZONE_ID);
 
-  private Instant obterDataGrupo(
-          PeriodoFluxoCaixaGrafico periodo,
-          Instant data
-  ) {
+        ZonedDateTime end = switch (period) {
+            case SEMANA -> localStart.plusWeeks(1);
+            case MES -> localStart.plusMonths(1);
+            case ANO -> localStart.plusYears(1);
+        };
 
-    ZonedDateTime dataLocal = data
-            .atZone(ZONE_ID)
-            .truncatedTo(ChronoUnit.DAYS);
-
-    if (periodo == PeriodoFluxoCaixaGrafico.ANO) {
-      dataLocal = dataLocal.withDayOfMonth(1);
+        return end.toInstant();
     }
 
-    return dataLocal.toInstant();
-  }
+    private Map<Instant, CashFlowValues> initializeGroupingByDate(
+            PeriodoFluxoCaixaGrafico period,
+            Instant start,
+            Instant end
+    ) {
+        Map<Instant, CashFlowValues> groupedByDate = new LinkedHashMap<>();
+        ZonedDateTime current = start.atZone(ZONE_ID);
+        ZonedDateTime limit = end.atZone(ZONE_ID);
 
-  private String gerarRotulo(
-          PeriodoFluxoCaixaGrafico periodo,
-          Instant data
-  ) {
+        while (current.isBefore(limit)) {
+            groupedByDate.put(current.toInstant(), new CashFlowValues());
+            current = period == PeriodoFluxoCaixaGrafico.ANO
+                    ? current.plusMonths(1)
+                    : current.plusDays(1);
+        }
 
-    ZonedDateTime dataLocal = data.atZone(ZONE_ID);
+        return groupedByDate;
+    }
 
-    return switch (periodo) {
+    private Instant getGroupDate(PeriodoFluxoCaixaGrafico period, Instant date) {
+        ZonedDateTime localDate = date.atZone(ZONE_ID).truncatedTo(ChronoUnit.DAYS);
 
-      case SEMANA -> dataLocal
-              .format(DateTimeFormatter.ofPattern("EEE", LOCALE))
-              .toUpperCase(LOCALE);
+        if (period == PeriodoFluxoCaixaGrafico.ANO) {
+            localDate = localDate.withDayOfMonth(1);
+        }
 
-      case MES -> dataLocal.format(
-              DateTimeFormatter.ofPattern("dd")
-      );
+        return localDate.toInstant();
+    }
 
-      case ANO -> dataLocal
-              .format(DateTimeFormatter.ofPattern("MMM", LOCALE))
-              .replace(".", "")
-              .toUpperCase(LOCALE);
-    };
-  }
+    private String generateLabel(PeriodoFluxoCaixaGrafico period, Instant date) {
+        ZonedDateTime localDate = date.atZone(ZONE_ID);
 
-  private static class ValoresFluxo {
-    private BigDecimal entradas = BigDecimal.ZERO;
-    private BigDecimal saidas = BigDecimal.ZERO;
-  }
+        return switch (period) {
+            case SEMANA -> localDate
+                    .format(DateTimeFormatter.ofPattern("EEE", LOCALE))
+                    .toUpperCase(LOCALE);
+            case MES -> localDate.format(DateTimeFormatter.ofPattern("dd"));
+            case ANO -> localDate
+                    .format(DateTimeFormatter.ofPattern("MMM", LOCALE))
+                    .replace(".", "")
+                    .toUpperCase(LOCALE);
+        };
+    }
+
+    private static class CashFlowValues {
+        private BigDecimal entries = ZERO;
+        private BigDecimal outflows = ZERO;
+    }
 }

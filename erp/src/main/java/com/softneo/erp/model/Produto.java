@@ -5,12 +5,15 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.text.Normalizer;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 @Entity
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor
 @Table(name = "produto")
 public class Produto {
+  private static final Pattern DIACRITICS_PATTERN = Pattern.compile("\\p{M}+");
+
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private long id;
@@ -23,17 +26,16 @@ public class Produto {
 
   @PrePersist
   @PreUpdate
-  public void atualizarCamposNormalizados() {
-      this.nomeNormalizado = normalizar(this.nome);
+  public void updateNormalizedFields() {
+      this.nomeNormalizado = normalize(this.nome);
   }
 
-  private String normalizar(String texto) {
-    String nomeNormalizado = Normalizer.normalize(texto, Normalizer.Form.NFD);
+  private String normalize(String text) {
+    String normalizedName = Normalizer.normalize(text, Normalizer.Form.NFD);
 
-    Pattern pattern = Pattern.compile("\\p{M}+");
-    return pattern.matcher(nomeNormalizado)
+    return DIACRITICS_PATTERN.matcher(normalizedName)
             .replaceAll("")
-            .toUpperCase()
+            .toUpperCase(Locale.ROOT)
             .trim();
   }
 

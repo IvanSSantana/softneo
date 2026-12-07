@@ -1,5 +1,6 @@
 import { apiRequest } from "../../api/api-client.js";
 import { state } from "../../shared/state.js";
+import { renderPagination } from "../../shared/pagination.js";
 import {
   createActionButton,
   createCell,
@@ -17,7 +18,9 @@ const CANCEL_BUTTON_ID = "btn-cancelar-pessoa";
 const STATUS_ID = "pessoa-status";
 const TABLE_BODY_ID = "pessoas-tbody";
 
-// Traduz os valores do enum para exibição na interface.
+let currentPage = 0;
+let pageSize = 10;
+
 function getNaturezaLabel(natureza) {
   const labels = {
     FISICA: "Pessoa física",
@@ -28,26 +31,24 @@ function getNaturezaLabel(natureza) {
   return labels[natureza] ?? natureza ?? "—";
 }
 
-// Preenche os dois selects utilizando a mesma coleção de pessoas.
 function populateTransactionSelects() {
   const getLabel = (person) => `${person.nome} (ID: ${person.id})`;
 
   setSelectOptions(
-      document.getElementById("transacao-cliente"),
-      "Selecione um cliente",
-      state.people,
-      getLabel
+    document.getElementById("transacao-cliente"),
+    "Selecione um cliente",
+    state.peopleOptions,
+    getLabel
   );
 
   setSelectOptions(
-      document.getElementById("transacao-vendedor"),
-      "Selecione um vendedor",
-      state.people,
-      getLabel
+    document.getElementById("transacao-vendedor"),
+    "Selecione um vendedor",
+    state.peopleOptions,
+    getLabel
   );
 }
 
-// Desenha a tabela de pessoas.
 function renderPeople() {
   const tbody = document.getElementById(TABLE_BODY_ID);
 
@@ -58,57 +59,92 @@ function renderPeople() {
 
   const rows = state.people.map((person) => {
     const row = document.createElement("tr");
-
     row.append(
-        createCell(person.id),
-        createCell(person.nome),
-        createCell(person.contato || "—"),
-        createCell(getNaturezaLabel(person.natureza))
+      createCell(person.id),
+      createCell(person.nome),
+      createCell(person.contato || "—"),
+      createCell(getNaturezaLabel(person.natureza))
     );
 
     const actionsCell = document.createElement("td");
-
     actionsCell.append(
-        createActionButton("Editar", "edit-person", person.id),
-        createActionButton("Excluir", "delete-person", person.id)
+      createActionButton("Editar", "edit-person", person.id),
+      createActionButton("Excluir", "delete-person", person.id)
     );
-
     row.append(actionsCell);
-
     return row;
   });
 
   tbody.replaceChildren(...rows);
 }
 
-// Consulta a API, atualiza o estado e redesenha a interface.
-export async function loadPeople() {
-  state.people = await apiRequest("/pessoas");
+export async function loadPeople(page = currentPage, size = pageSize) {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  });
+  params.append("sort", "nome,asc");
+  params.append("sort", "id,asc");
+
+  const response = await apiRequest(`/pessoas?${params.toString()}`);
+  currentPage = response.paginaAtual;
+  pageSize = response.tamanhoPagina;
+  state.people = response.conteudo;
+
+  if (!state.people.length && response.totalPaginas > 0 && currentPage >= response.totalPaginas) {
+    return loadPeople(response.totalPaginas - 1, pageSize);
+  }
 
   renderPeople();
+  renderPagination("pessoas-paginacao", response, changePeoplePage, "pessoas");
+  return response;
+}
+
+export async function loadPeopleOptions() {
+  state.peopleOptions = await apiRequest("/pessoas/opcoes");
   populateTransactionSelects();
 }
 
-function resetForm() {
-  document.getElementById("pessoa-form").reset();
-  document.getElementById("pessoa-id").value = "";
-
-  document.getElementById("pessoa-form-titulo").textContent =
-    "Nova pessoa";
-
-  document.getElementById("pessoa-form").hidden = true;
+function changePeoplePage(page, size) {
+  loadPeople(page, size).catch((error) => showStatus(STATUS_ID, error.message));
 }
 
-// Cadastra ou atualiza uma pessoa.
+function resetForm() {
+  document.getElementById(FORM_ID).reset();
+  document.getElementById(ID_INPUT_ID).value = "";
+  document.getElementById("pessoa-form-titulo").textContent = "Nova pessoa";
+  document.getElementById(FORM_ID).hidden = true;
+  document.getElementById(CANCEL_BUTTON_ID).hidden = true;
+}
+
+function openPersonForm(person = null) {
+  const form = document.getElementById(FORM_ID);
+  form.reset();
+  form.hidden = false;
+
+  if (person) {
+    document.getElementById(ID_INPUT_ID).value = person.id;
+    document.getElementById(NAME_INPUT_ID).value = person.nome ?? "";
+    document.getElementById(CONTACT_INPUT_ID).value = person.contato ?? "";
+    document.getElementById(NATUREZA_INPUT_ID).value = person.natureza ?? "NAO_INFORMADA";
+    document.getElementById("pessoa-form-titulo").textContent = `Editar pessoa #${person.id}`;
+    document.getElementById(CANCEL_BUTTON_ID).hidden = false;
+  } else {
+    document.getElementById(ID_INPUT_ID).value = "";
+    document.getElementById("pessoa-form-titulo").textContent = "Nova pessoa";
+    document.getElementById(CANCEL_BUTTON_ID).hidden = true;
+  }
+
+  document.getElementById(NAME_INPUT_ID).focus();
+}
+
 async function submitPersonForm(event) {
   event.preventDefault();
 
   const id = document.getElementById(ID_INPUT_ID).value;
-
   const payload = {
     nome: document.getElementById(NAME_INPUT_ID).value.trim(),
-    contato:
-        document.getElementById(CONTACT_INPUT_ID).value.trim() || null,
+    contato: document.getElementById(CONTACT_INPUT_ID).value.trim() || null,
     natureza: document.getElementById(NATUREZA_INPUT_ID).value
   };
 
@@ -118,92 +154,53 @@ async function submitPersonForm(event) {
       body: JSON.stringify(payload)
     });
 
-    showStatus(
-        STATUS_ID,
-        id
-            ? "Pessoa atualizada com sucesso."
-            : "Pessoa cadastrada com sucesso."
-    );
+    showStatus(STATUS_ID, id
+      ? "Pessoa atualizada com sucesso."
+      : "Pessoa cadastrada com sucesso.");
 
     resetForm();
-    await loadPeople();
-
+    await Promise.all([loadPeople(0), loadPeopleOptions()]);
   } catch (error) {
     showStatus(STATUS_ID, error.message);
   }
 }
 
-// Trata os botões Editar e Excluir da tabela.
 async function handlePeopleTableClick(event) {
-  document.getElementById("pessoa-form-titulo").textContent =
-  "Editar pessoa";
-
-  document.getElementById(TABLE_ID).hidden = false;
-
   const button = event.target.closest("button[data-action]");
-
   if (!button) return;
 
   const id = Number(button.dataset.id);
-
-  const person = state.people.find(
-      (item) => Number(item.id) === id
-  );
-
+  const person = state.people.find((item) => Number(item.id) === id);
   if (!person) return;
 
-  // Edição.
   if (button.dataset.action === "edit-person") {
-    document.getElementById(ID_INPUT_ID).value = person.id;
-    document.getElementById(NAME_INPUT_ID).value = person.nome ?? "";
-    document.getElementById(CONTACT_INPUT_ID).value = person.contato ?? "";
-    document.getElementById(NATUREZA_INPUT_ID).value =
-        person.natureza ?? "NAO_INFORMADA";
-
-    document.getElementById(CANCEL_BUTTON_ID).hidden = false;
-    document.getElementById(NAME_INPUT_ID).focus();
-
+    openPersonForm(person);
     return;
   }
 
-  // Exclusão.
   if (button.dataset.action === "delete-person") {
     if (!window.confirm(`Excluir a pessoa "${person.nome}"?`)) return;
 
     try {
-      await apiRequest(`/pessoas/${id}`, {
-        method: "DELETE"
-      });
-
+      await apiRequest(`/pessoas/${id}`, { method: "DELETE" });
       showStatus(STATUS_ID, "Pessoa excluída com sucesso.");
-
-      await loadPeople();
-
+      await Promise.all([loadPeople(), loadPeopleOptions()]);
     } catch (error) {
       showStatus(STATUS_ID, error.message);
     }
   }
 }
 
-// Registra os eventos da funcionalidade.
 export function initializePeople() {
   document.getElementById(FORM_ID)
-      .addEventListener("submit", submitPersonForm);
+    .addEventListener("submit", submitPersonForm);
 
   document.getElementById(CANCEL_BUTTON_ID)
-      .addEventListener("click", resetForm);
+    .addEventListener("click", resetForm);
 
   document.getElementById(TABLE_BODY_ID)
-      .addEventListener("click", handlePeopleTableClick);
+    .addEventListener("click", handlePeopleTableClick);
 
   document.getElementById("btn-nova-pessoa")
-    .addEventListener("click", () => {
-      resetForm();
-
-      document.getElementById("pessoa-form-titulo").textContent = "Nova pessoa";
-
-      document.getElementById("pessoa-form").hidden = false;
-
-      document.getElementById("pessoa-nome").focus();
-    });
+    .addEventListener("click", () => openPersonForm());
 }

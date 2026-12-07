@@ -15,10 +15,14 @@ async function getApiErrorMessage(response) {
   try {
     const body = JSON.parse(responseText);
 
-    return body.detail
-      || body.message
-      || body.title
-      || `Não foi possível exportar os dados (HTTP ${response.status}).`;
+    const fieldMessages = body.campos && typeof body.campos === "object"
+      ? Object.entries(body.campos).map(([field, message]) => `${field}: ${message}`)
+      : [];
+    const message = body.mensagem || body.detail || body.message || body.title;
+
+    return message
+      ? [message, ...fieldMessages].join(" ")
+      : `Não foi possível exportar os dados (HTTP ${response.status}).`;
   } catch {
     return responseText;
   }
@@ -35,7 +39,7 @@ async function downloadExcel() {
     const response = await fetch(`${API_BASE_URL}/exportacoes/excel`, {
       method: "GET",
       headers: {
-        Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/json"
       }
     });
 

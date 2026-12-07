@@ -33,253 +33,251 @@ import java.util.List;
 public class DatabaseSeeder implements CommandLineRunner {
 
   private static final Logger log = LoggerFactory.getLogger(DatabaseSeeder.class);
-  private static final ZoneId FUSO_HORARIO_ERP = ZoneId.of("America/Sao_Paulo");
+  private static final ZoneId ERP_TIME_ZONE = ZoneId.of("America/Sao_Paulo");
 
-  private final ProdutoService produtoService;
-  private final PessoaService pessoaService;
-  private final TransacaoService transacaoService;
+  private final ProdutoService productService;
+  private final PessoaService personService;
+  private final TransacaoService transactionService;
 
-  private final ProdutoRepository produtoRepository;
-  private final PessoaRepository pessoaRepository;
-  private final TransacaoRepository transacaoRepository;
+  private final ProdutoRepository productRepository;
+  private final PessoaRepository personRepository;
+  private final TransacaoRepository transactionRepository;
 
   public DatabaseSeeder(
-          ProdutoService produtoService,
-          PessoaService pessoaService,
-          TransacaoService transacaoService,
-          ProdutoRepository produtoRepository,
-          PessoaRepository pessoaRepository,
-          TransacaoRepository transacaoRepository
+          ProdutoService productService,
+          PessoaService personService,
+          TransacaoService transactionService,
+          ProdutoRepository productRepository,
+          PessoaRepository personRepository,
+          TransacaoRepository transactionRepository
   ) {
-    this.produtoService = produtoService;
-    this.pessoaService = pessoaService;
-    this.transacaoService = transacaoService;
-    this.produtoRepository = produtoRepository;
-    this.pessoaRepository = pessoaRepository;
-    this.transacaoRepository = transacaoRepository;
+    this.productService = productService;
+    this.personService = personService;
+    this.transactionService = transactionService;
+    this.productRepository = productRepository;
+    this.personRepository = personRepository;
+    this.transactionRepository = transactionRepository;
   }
 
   @Override
   @Transactional
   public void run(String... args) {
-    if (bancoJaPossuiDados()) {
+    if (databaseHasData()) {
       log.info("Seeder ignorado: já existem dados nas tabelas principais.");
       return;
     }
 
     log.info("Iniciando carga de dados de demonstração do SoftNeo...");
 
-    Long notebook = criarProduto(
+    Long notebook = createProduct(
             "Notebook Acer Aspire 5",
             "Notebook para trabalho e estudo, 8 GB RAM e SSD 512 GB.",
             "3599.90",
             10
     );
 
-    Long mouse = criarProduto(
+    Long mouse = createProduct(
             "Mouse Logitech M190",
             "Mouse sem fio de tamanho padrão, conexão USB.",
             "89.90",
             40
     );
 
-    Long teclado = criarProduto(
+    Long keyboard = createProduct(
             "Teclado Mecânico Redragon Kumara",
             "Teclado mecânico compacto com iluminação.",
             "249.90",
             18
     );
 
-    Long monitor = criarProduto(
+    Long monitor = createProduct(
             "Monitor LG 24 polegadas",
             "Monitor Full HD de 24 polegadas.",
             "1099.90",
             12
     );
 
-    Long headset = criarProduto(
+    Long headset = createProduct(
             "Headset HyperX Cloud Stinger 2",
             "Headset com microfone integrado para chamadas e jogos.",
             "329.90",
             16
     );
 
-    // Não existe classificação cliente/vendedor no cadastro Pessoa.
-    // A mesma coleção de pessoas é utilizada nos dois relacionamentos da Transacao.
-    Long mariana = criarPessoa(
+    Long mariana = createPerson(
             "Mariana Oliveira",
             "mariana.oliveira@example.com",
             NaturezaPessoa.FISICA
     );
 
-    Long carlos = criarPessoa(
+    Long carlos = createPerson(
             "Carlos Henrique Almeida",
             "carlos.almeida@example.com",
             NaturezaPessoa.FISICA
     );
 
-    Long mercado = criarPessoa(
+    Long market = createPerson(
             "Mercado Bom Preço Ltda.",
-            "contato@mercadobompreco.example",
+            "contact@mercadobompreco.example",
             NaturezaPessoa.JURIDICA
     );
 
-    Long ana = criarPessoa(
+    Long ana = createPerson(
             "Ana Paula Souza",
             "ana.souza@example.com",
             NaturezaPessoa.FISICA
     );
 
-    Long rafael = criarPessoa(
+    Long rafael = createPerson(
             "Rafael Martins",
             "rafael.martins@example.com",
             NaturezaPessoa.FISICA
     );
 
-    Long distribuidora = criarPessoa(
+    Long distributor = createPerson(
             "Tech Distribuidora Ltda.",
             "vendas@techdistribuidora.example",
             NaturezaPessoa.JURIDICA
     );
 
-    criarTransacao(
-            mercado, distribuidora, false, 29,
-            item(notebook, 4, "3100.00"),
-            item(mouse, 15, "55.00"),
-            item(teclado, 8, "150.00")
+    createTransaction(
+            market, distributor, false, 29,
+            createItem(notebook, 4, "3100.00"),
+            createItem(mouse, 15, "55.00"),
+            createItem(keyboard, 8, "150.00")
     );
 
-    criarTransacao(
+    createTransaction(
             mariana, ana, true, 24,
-            item(notebook, 1, "3799.90"),
-            item(mouse, 4, "89.90")
+            createItem(notebook, 1, "3799.90"),
+            createItem(mouse, 4, "89.90")
     );
 
-    criarTransacao(
+    createTransaction(
             carlos, rafael, true, 21,
-            item(teclado, 2, "229.90"),
-            item(monitor, 1, "1099.90")
+            createItem(keyboard, 2, "229.90"),
+            createItem(monitor, 1, "1099.90")
     );
 
-    criarTransacao(
-            mercado, distribuidora, false, 18,
-            item(monitor, 5, "780.00"),
-            item(headset, 8, "240.00")
+    createTransaction(
+            market, distributor, false, 18,
+            createItem(monitor, 5, "780.00"),
+            createItem(headset, 8, "240.00")
     );
 
-    criarTransacao(
+    createTransaction(
             mariana, ana, true, 14,
-            item(notebook, 2, "3899.90"),
-            item(teclado, 3, "249.90"),
-            item(headset, 2, "329.90")
+            createItem(notebook, 2, "3899.90"),
+            createItem(keyboard, 3, "249.90"),
+            createItem(headset, 2, "329.90")
     );
 
-    criarTransacao(
+    createTransaction(
             carlos, rafael, true, 10,
-            item(mouse, 6, "99.90"),
-            item(monitor, 2, "1199.90")
+            createItem(mouse, 6, "99.90"),
+            createItem(monitor, 2, "1199.90")
     );
 
-    criarTransacao(
-            mercado, distribuidora, false, 7,
-            item(notebook, 3, "3150.00"),
-            item(mouse, 10, "58.90"),
-            item(headset, 5, "235.00")
+    createTransaction(
+            market, distributor, false, 7,
+            createItem(notebook, 3, "3150.00"),
+            createItem(mouse, 10, "58.90"),
+            createItem(headset, 5, "235.00")
     );
 
-    criarTransacao(
+    createTransaction(
             mariana, ana, true, 4,
-            item(notebook, 2, "3999.90"),
-            item(mouse, 8, "104.90"),
-            item(teclado, 4, "269.90")
+            createItem(notebook, 2, "3999.90"),
+            createItem(mouse, 8, "104.90"),
+            createItem(keyboard, 4, "269.90")
     );
 
-    criarTransacao(
-            mercado, distribuidora, false, 2,
-            item(teclado, 10, "155.00"),
-            item(monitor, 4, "790.00")
+    createTransaction(
+            market, distributor, false, 2,
+            createItem(keyboard, 10, "155.00"),
+            createItem(monitor, 4, "790.00")
     );
 
-    criarTransacao(
+    createTransaction(
             carlos, rafael, true, 0,
-            item(monitor, 3, "1299.90"),
-            item(headset, 3, "359.90"),
-            item(notebook, 1, "4099.90")
+            createItem(monitor, 3, "1299.90"),
+            createItem(headset, 3, "359.90"),
+            createItem(notebook, 1, "4099.90")
     );
 
     log.info("Seeder concluído: 5 produtos, 6 pessoas e 10 transações.");
   }
 
-  private boolean bancoJaPossuiDados() {
-    return produtoRepository.count() > 0
-            || pessoaRepository.count() > 0
-            || transacaoRepository.count() > 0;
+  private boolean databaseHasData() {
+    return productRepository.count() > 0
+            || personRepository.count() > 0
+            || transactionRepository.count() > 0;
   }
 
-  private Long criarProduto(
-          String nome,
-          String descricao,
-          String preco,
-          int quantidade
+  private Long createProduct(
+          String name,
+          String description,
+          String price,
+          int quantity
   ) {
-    return produtoService.save(
+    return productService.save(
             new ProdutoSaveRequest(
-                    nome,
-                    descricao,
-                    new BigDecimal(preco),
-                    quantidade
+                    name,
+                    description,
+                    new BigDecimal(price),
+                    quantity
             )
     ).id();
   }
 
-  private Long criarPessoa(
-          String nome,
-          String contato,
-          NaturezaPessoa natureza
+  private Long createPerson(
+          String name,
+          String contact,
+          NaturezaPessoa nature
   ) {
-    return pessoaService.save(
-            new PessoaSaveRequest(nome, contato, natureza)
+    return personService.save(
+            new PessoaSaveRequest(name, contact, nature)
     ).id();
   }
 
-  private void criarTransacao(
-          Long clienteId,
-          Long vendedorId,
-          boolean tipo,
-          long diasAtras,
-          ItemTransacaoSaveRequest... itens
+  private void createTransaction(
+          Long customerId,
+          Long sellerId,
+          boolean type,
+          long daysAgo,
+          ItemTransacaoSaveRequest... items
   ) {
-    var resposta = transacaoService.save(
+    var response = transactionService.save(
             new TransacaoSaveRequest(
-                    tipo,
-                    clienteId,
-                    vendedorId,
-                    List.of(itens)
+                    type,
+                    customerId,
+                    sellerId,
+                    List.of(items)
             )
     );
 
-    Instant dataTransacao = LocalDate.now(FUSO_HORARIO_ERP)
-            .minusDays(diasAtras)
+    Instant transactionDate = LocalDate.now(ERP_TIME_ZONE)
+            .minusDays(daysAgo)
             .atTime(10, 0)
-            .atZone(FUSO_HORARIO_ERP)
+            .atZone(ERP_TIME_ZONE)
             .toInstant();
 
-    transacaoRepository.findById(resposta.id())
+    transactionRepository.findById(response.id())
             .orElseThrow(() -> new IllegalStateException(
-                    "Transação recém-criada não foi encontrada: " + resposta.id()
+                    "Transação recém-criada não foi encontrada: " + response.id()
             ))
-            .setDataTransacao(dataTransacao);
+            .setDataTransacao(transactionDate);
   }
 
-  private static ItemTransacaoSaveRequest item(
-          Long produtoId,
-          int quantidade,
-          String precoUnitario
+  private static ItemTransacaoSaveRequest createItem(
+          Long productId,
+          int quantity,
+          String unitPrice
   ) {
     return new ItemTransacaoSaveRequest(
-            produtoId,
-            quantidade,
-            new BigDecimal(precoUnitario)
+            productId,
+            quantity,
+            new BigDecimal(unitPrice)
     );
   }
 }

@@ -9,7 +9,6 @@ import com.softneo.erp.repository.ProdutoRepository;
 import com.softneo.erp.repository.TransacaoRepository;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,37 +29,37 @@ public class ExportacaoService {
     private static final ZoneId ZONE_ID = ZoneId.of("America/Sao_Paulo");
     private static final BigDecimal ZERO = BigDecimal.ZERO;
 
-    private final ProdutoRepository produtoRepository;
-    private final PessoaRepository pessoaRepository;
-    private final TransacaoRepository transacaoRepository;
+    private final ProdutoRepository productRepository;
+    private final PessoaRepository personRepository;
+    private final TransacaoRepository transactionRepository;
 
     public ExportacaoService(
-            ProdutoRepository produtoRepository,
-            PessoaRepository pessoaRepository,
-            TransacaoRepository transacaoRepository
+            ProdutoRepository productRepository,
+            PessoaRepository personRepository,
+            TransacaoRepository transactionRepository
     ) {
-        this.produtoRepository = produtoRepository;
-        this.pessoaRepository = pessoaRepository;
-        this.transacaoRepository = transacaoRepository;
+        this.productRepository = productRepository;
+        this.personRepository = personRepository;
+        this.transactionRepository = transactionRepository;
     }
 
     @Transactional(readOnly = true)
-    public byte[] exportarExcel() {
-        List<Produto> produtos = produtoRepository.findAllByOrderByNomeAsc();
-        List<Pessoa> pessoas = pessoaRepository.findAllByOrderByNomeAsc();
-        List<Transacao> transacoes = transacaoRepository.findAllByOrderByDataTransacaoDesc();
+    public byte[] exportExcel() {
+        List<Produto> products = productRepository.findAllByOrderByNomeAsc();
+        List<Pessoa> people = personRepository.findAllByOrderByNomeAsc();
+        List<Transacao> transactions = transactionRepository.findAllByOrderByDataTransacaoDesc();
 
         try (Workbook workbook = new XSSFWorkbook();
              ByteArrayOutputStream output = new ByteArrayOutputStream()) {
 
-            Estilos estilos = criarEstilos(workbook);
+            Styles styles = createStyles(workbook);
 
-            criarResumo(workbook, estilos, produtos, pessoas, transacoes);
-            criarPlanilhaEstoque(workbook, estilos, produtos);
-            criarPlanilhaPessoas(workbook, estilos, pessoas);
-            criarPlanilhaTransacoes(workbook, estilos, transacoes);
-            criarPlanilhaItens(workbook, estilos, transacoes);
-            criarPlanilhaFluxoCaixa(workbook, estilos, transacoes);
+            createSummary(workbook, styles, products, people, transactions);
+            createInventorySheet(workbook, styles, products);
+            createPeopleSheet(workbook, styles, people);
+            createTransactionsSheet(workbook, styles, transactions);
+            createItemsSheet(workbook, styles, transactions);
+            createCashFlowSheet(workbook, styles, transactions);
 
             workbook.write(output);
             return output.toByteArray();
@@ -73,7 +72,7 @@ public class ExportacaoService {
         }
     }
 
-    private Estilos criarEstilos(Workbook workbook) {
+    private Styles createStyles(Workbook workbook) {
         DataFormat dataFormat = workbook.createDataFormat();
 
         Font headerFont = workbook.createFont();
@@ -100,7 +99,7 @@ public class ExportacaoService {
         CellStyle dateStyle = workbook.createCellStyle();
         dateStyle.setDataFormat(dataFormat.getFormat("dd/mm/yyyy"));
 
-        return new Estilos(
+        return new Styles(
                 headerStyle,
                 currencyStyle,
                 integerStyle,
@@ -109,67 +108,67 @@ public class ExportacaoService {
         );
     }
 
-    private void criarResumo(
+    private void createSummary(
             Workbook workbook,
-            Estilos estilos,
-            List<Produto> produtos,
-            List<Pessoa> pessoas,
-            List<Transacao> transacoes
+            Styles styles,
+            List<Produto> products,
+            List<Pessoa> people,
+            List<Transacao> transactions
     ) {
         Sheet sheet = workbook.createSheet("Resumo");
-        criarCabecalho(sheet, estilos.header(), "Indicador", "Valor");
+        createHeader(sheet, styles.header(), "Indicador", "Valor");
 
-        BigDecimal valorEstoque = produtos.stream()
-                .map(produto -> produto.getPreco()
-                        .multiply(BigDecimal.valueOf(produto.getQuantidade())))
+        BigDecimal inventoryValue = products.stream()
+                .map(product -> product.getPreco()
+                        .multiply(BigDecimal.valueOf(product.getQuantidade())))
                 .reduce(ZERO, BigDecimal::add);
 
-        BigDecimal totalVendas = transacoes.stream()
-                .filter(transacao -> Boolean.TRUE.equals(transacao.getTipo()))
-                .map(this::calcularTotal)
+        BigDecimal totalSales = transactions.stream()
+                .filter(transaction -> Boolean.TRUE.equals(transaction.getTipo()))
+                .map(this::calculateTotal)
                 .reduce(ZERO, BigDecimal::add);
 
-        BigDecimal totalCompras = transacoes.stream()
-                .filter(transacao -> Boolean.FALSE.equals(transacao.getTipo()))
-                .map(this::calcularTotal)
+        BigDecimal totalPurchases = transactions.stream()
+                .filter(transaction -> Boolean.FALSE.equals(transaction.getTipo()))
+                .map(this::calculateTotal)
                 .reduce(ZERO, BigDecimal::add);
 
 
         int rowIndex = 1;
-        criarLinhaResumoDataTime(
+        createSummaryDateTimeRow(
                 sheet,
                 rowIndex++,
                 "Gerado em",
                 LocalDateTime.now(ZONE_ID),
-                estilos.dateTime()
+                styles.dateTime()
         );
-        criarLinhaResumoNumero(sheet, rowIndex++, "Produtos cadastrados", produtos.size());
-        criarLinhaResumoNumero(sheet, rowIndex++, "Pessoas cadastradas", pessoas.size());
-        criarLinhaResumoNumero(sheet, rowIndex++, "Transações cadastradas", transacoes.size());
-        criarLinhaResumoMoeda(sheet, rowIndex++, "Valor atual do estoque", valorEstoque, estilos.currency());
-        criarLinhaResumoMoeda(sheet, rowIndex++, "Total de vendas", totalVendas, estilos.currency());
-        criarLinhaResumoMoeda(sheet, rowIndex++, "Total de compras", totalCompras, estilos.currency());
-        criarLinhaResumoMoeda(
+        createSummaryNumberRow(sheet, rowIndex++, "Produtos cadastrados", products.size());
+        createSummaryNumberRow(sheet, rowIndex++, "Pessoas cadastradas", people.size());
+        createSummaryNumberRow(sheet, rowIndex++, "Transações cadastradas", transactions.size());
+        createSummaryCurrencyRow(sheet, rowIndex++, "Valor atual do estoque", inventoryValue, styles.currency());
+        createSummaryCurrencyRow(sheet, rowIndex++, "Total de vendas", totalSales, styles.currency());
+        createSummaryCurrencyRow(sheet, rowIndex++, "Total de compras", totalPurchases, styles.currency());
+        createSummaryCurrencyRow(
                 sheet,
                 rowIndex++,
                 "Diferença entre vendas e compras",
-                totalVendas.subtract(totalCompras),
-                estilos.currency()
+                totalSales.subtract(totalPurchases),
+                styles.currency()
         );
 
         sheet.setColumnWidth(0, 42 * 256);
         sheet.setColumnWidth(1, 58 * 256);
     }
 
-    private void criarPlanilhaEstoque(
+    private void createInventorySheet(
             Workbook workbook,
-            Estilos estilos,
-            List<Produto> produtos
+            Styles styles,
+            List<Produto> products
     ) {
         Sheet sheet = workbook.createSheet("Estoque");
-        criarCabecalho(
+        createHeader(
                 sheet,
-                estilos.header(),
+                styles.header(),
                 "ID",
                 "Produto",
                 "Descrição",
@@ -179,31 +178,31 @@ public class ExportacaoService {
         );
 
         int rowIndex = 1;
-        for (Produto produto : produtos) {
+        for (Produto product : products) {
             Row row = sheet.createRow(rowIndex++);
-            setNumber(row, 0, produto.getId());
-            setText(row, 1, produto.getNome());
-            setText(row, 2, produto.getDescricao());
-            setCurrency(row, 3, produto.getPreco(), estilos.currency());
-            setNumber(row, 4, produto.getQuantidade(), estilos.integer());
+            setNumber(row, 0, product.getId());
+            setText(row, 1, product.getNome());
+            setText(row, 2, product.getDescricao());
+            setCurrency(row, 3, product.getPreco(), styles.currency());
+            setNumber(row, 4, product.getQuantidade(), styles.integer());
 
-            BigDecimal valorEstoque = produto.getPreco()
-                    .multiply(BigDecimal.valueOf(produto.getQuantidade()));
-            setCurrency(row, 5, valorEstoque, estilos.currency());
+            BigDecimal inventoryValue = product.getPreco()
+                    .multiply(BigDecimal.valueOf(product.getQuantidade()));
+            setCurrency(row, 5, inventoryValue, styles.currency());
         }
 
-        finalizarPlanilha(sheet, 6);
+        finishSheet(sheet, 6);
     }
 
-    private void criarPlanilhaPessoas(
+    private void createPeopleSheet(
             Workbook workbook,
-            Estilos estilos,
-            List<Pessoa> pessoas
+            Styles styles,
+            List<Pessoa> people
     ) {
         Sheet sheet = workbook.createSheet("Pessoas");
-        criarCabecalho(
+        createHeader(
                 sheet,
-                estilos.header(),
+                styles.header(),
                 "ID",
                 "Nome",
                 "Contato",
@@ -211,31 +210,31 @@ public class ExportacaoService {
         );
 
         int rowIndex = 1;
-        for (Pessoa pessoa : pessoas) {
+        for (Pessoa person : people) {
             Row row = sheet.createRow(rowIndex++);
-            setNumber(row, 0, pessoa.getId());
-            setText(row, 1, pessoa.getNome());
-            setText(row, 2, pessoa.getContato());
-            setText(row, 3, pessoa.getNatureza() == null
+            setNumber(row, 0, person.getId());
+            setText(row, 1, person.getNome());
+            setText(row, 2, person.getContato());
+            setText(row, 3, person.getNatureza() == null
                     ? "Não informada"
-                    : switch (pessoa.getNatureza()) {
+                    : switch (person.getNatureza()) {
                         case FISICA -> "Pessoa física";
                         case JURIDICA -> "Pessoa jurídica";
                     });
         }
 
-        finalizarPlanilha(sheet, 4);
+        finishSheet(sheet, 4);
     }
 
-    private void criarPlanilhaTransacoes(
+    private void createTransactionsSheet(
             Workbook workbook,
-            Estilos estilos,
-            List<Transacao> transacoes
+            Styles styles,
+            List<Transacao> transactions
     ) {
         Sheet sheet = workbook.createSheet("Transações");
-        criarCabecalho(
+        createHeader(
                 sheet,
-                estilos.header(),
+                styles.header(),
                 "ID",
                 "Tipo",
                 "Data e hora",
@@ -246,29 +245,29 @@ public class ExportacaoService {
         );
 
         int rowIndex = 1;
-        for (Transacao transacao : transacoes) {
+        for (Transacao transaction : transactions) {
             Row row = sheet.createRow(rowIndex++);
-            setNumber(row, 0, transacao.getId());
-            setText(row, 1, getTipoLabel(transacao));
-            setDateTime(row, 2, transacao.getDataTransacao(), estilos.dateTime());
-            setText(row, 3, transacao.getCliente().getNome());
-            setText(row, 4, transacao.getVendedor().getNome());
-            setNumber(row, 5, transacao.getItens().size(), estilos.integer());
-            setCurrency(row, 6, calcularTotal(transacao), estilos.currency());
+            setNumber(row, 0, transaction.getId());
+            setText(row, 1, getTransactionTypeLabel(transaction));
+            setDateTime(row, 2, transaction.getDataTransacao(), styles.dateTime());
+            setText(row, 3, transaction.getCliente().getNome());
+            setText(row, 4, transaction.getVendedor().getNome());
+            setNumber(row, 5, transaction.getItens().size(), styles.integer());
+            setCurrency(row, 6, calculateTotal(transaction), styles.currency());
         }
 
-        finalizarPlanilha(sheet, 7);
+        finishSheet(sheet, 7);
     }
 
-    private void criarPlanilhaItens(
+    private void createItemsSheet(
             Workbook workbook,
-            Estilos estilos,
-            List<Transacao> transacoes
+            Styles styles,
+            List<Transacao> transactions
     ) {
         Sheet sheet = workbook.createSheet("Itens");
-        criarCabecalho(
+        createHeader(
                 sheet,
-                estilos.header(),
+                styles.header(),
                 "ID da transação",
                 "Tipo da transação",
                 "Data e hora",
@@ -280,77 +279,83 @@ public class ExportacaoService {
         );
 
         int rowIndex = 1;
-        for (Transacao transacao : transacoes) {
-            for (ItemTransacao item : transacao.getItens()) {
+        for (Transacao transaction : transactions) {
+            for (ItemTransacao item : transaction.getItens()) {
                 Row row = sheet.createRow(rowIndex++);
-                setNumber(row, 0, transacao.getId());
-                setText(row, 1, getTipoLabel(transacao));
-                setDateTime(row, 2, transacao.getDataTransacao(), estilos.dateTime());
+                setNumber(row, 0, transaction.getId());
+                setText(row, 1, getTransactionTypeLabel(transaction));
+                setDateTime(row, 2, transaction.getDataTransacao(), styles.dateTime());
                 setNumber(row, 3, item.getProduto().getId());
                 setText(row, 4, item.getProduto().getNome());
-                setNumber(row, 5, item.getQuantidade(), estilos.integer());
-                setCurrency(row, 6, item.getPrecoUnitario(), estilos.currency());
+                setNumber(row, 5, item.getQuantidade(), styles.integer());
+                setCurrency(row, 6, item.getPrecoUnitario(), styles.currency());
 
                 BigDecimal subtotal = item.getPrecoUnitario()
                         .multiply(BigDecimal.valueOf(item.getQuantidade()));
-                setCurrency(row, 7, subtotal, estilos.currency());
+                setCurrency(row, 7, subtotal, styles.currency());
             }
         }
 
-        finalizarPlanilha(sheet, 8);
+        finishSheet(sheet, 8);
     }
 
-    private void criarPlanilhaFluxoCaixa(
+    private void createCashFlowSheet(
             Workbook workbook,
-            Estilos estilos,
-            List<Transacao> transacoes
+            Styles styles,
+            List<Transacao> transactions
     ) {
         Sheet sheet = workbook.createSheet("Fluxo de Caixa");
-        criarCabecalho(
+        createHeader(
                 sheet,
-                estilos.header(),
+                styles.header(),
                 "Data",
                 "Entradas (vendas)",
                 "Saídas (compras)",
-                "Saldo do dia"
+                "Saldo acumulado"
         );
 
-        Map<LocalDate, FluxoDiario> fluxoPorDia = new TreeMap<>();
+        Map<LocalDate, DailyCashFlow> cashFlowByDay = new TreeMap<>();
 
-        for (Transacao transacao : transacoes) {
-            LocalDate data = transacao.getDataTransacao()
+        for (Transacao transaction : transactions) {
+            LocalDate date = transaction.getDataTransacao()
                     .atZone(ZONE_ID)
                     .toLocalDate();
 
-            FluxoDiario fluxo = fluxoPorDia.computeIfAbsent(
-                    data,
-                    _ -> new FluxoDiario()
+            DailyCashFlow cashFlow = cashFlowByDay.computeIfAbsent(
+                    date,
+                    _ -> new DailyCashFlow()
             );
 
-            BigDecimal total = calcularTotal(transacao);
+            BigDecimal totalAmount = calculateTotal(transaction);
 
-            if (transacao.getTipo() == true) {
-                fluxo.entradas = fluxo.entradas.add(total);
+            if (Boolean.TRUE.equals(transaction.getTipo())) {
+                cashFlow.entries = cashFlow.entries.add(totalAmount);
             } else {
-                fluxo.saidas = fluxo.saidas.add(total);
+                cashFlow.outflows = cashFlow.outflows.add(totalAmount);
             }
         }
 
         int rowIndex = 1;
-        for (Map.Entry<LocalDate, FluxoDiario> entry : fluxoPorDia.entrySet()) {
-            Row row = sheet.createRow(rowIndex++);
-            FluxoDiario fluxo = entry.getValue();
+        BigDecimal accumulatedBalance = ZERO;
 
-            setLocalDate(row, 0, entry.getKey(), estilos.date());
-            setCurrency(row, 1, fluxo.entradas, estilos.currency());
-            setCurrency(row, 2, fluxo.saidas, estilos.currency());
-            setCurrency(row, 3, fluxo.entradas.subtract(fluxo.saidas), estilos.currency());
+        for (Map.Entry<LocalDate, DailyCashFlow> entry : cashFlowByDay.entrySet()) {
+            Row row = sheet.createRow(rowIndex++);
+            DailyCashFlow cashFlow = entry.getValue();
+
+            accumulatedBalance = accumulatedBalance
+                    .add(cashFlow.entries)
+                    .subtract(cashFlow.outflows);
+
+            setLocalDate(row, 0, entry.getKey(), styles.date());
+            setCurrency(row, 1, cashFlow.entries, styles.currency());
+            setCurrency(row, 2, cashFlow.outflows, styles.currency());
+            setCurrency(row, 3, accumulatedBalance, styles.currency());
         }
 
-        finalizarPlanilha(sheet, 4);
+        finishSheet(sheet, 4);
     }
 
-    private void criarCabecalho(Sheet sheet, CellStyle style, String... columns) {
+    private void createHeader(Sheet sheet, CellStyle style, String... columns) {
         Row header = sheet.createRow(0);
         header.setHeightInPoints(24);
 
@@ -363,7 +368,7 @@ public class ExportacaoService {
         sheet.createFreezePane(0, 1);
     }
 
-    private void finalizarPlanilha(Sheet sheet, int columnCount) {
+    private void finishSheet(Sheet sheet, int columnCount) {
         sheet.setAutoFilter(new org.apache.poi.ss.util.CellRangeAddress(
                 0,
                 Math.max(0, sheet.getLastRowNum()),
@@ -376,7 +381,7 @@ public class ExportacaoService {
         }
     }
 
-    private void criarLinhaResumoDataTime(
+    private void createSummaryDateTimeRow(
             Sheet sheet,
             int rowIndex,
             String label,
@@ -391,13 +396,13 @@ public class ExportacaoService {
         cell.setCellStyle(style);
     }
 
-    private void criarLinhaResumoNumero(Sheet sheet, int rowIndex, String label, int value) {
+    private void createSummaryNumberRow(Sheet sheet, int rowIndex, String label, int value) {
         Row row = sheet.createRow(rowIndex);
         setText(row, 0, label);
         setNumber(row, 1, value);
     }
 
-    private void criarLinhaResumoMoeda(
+    private void createSummaryCurrencyRow(
             Sheet sheet,
             int rowIndex,
             String label,
@@ -409,15 +414,15 @@ public class ExportacaoService {
         setCurrency(row, 1, value, style);
     }
 
-    private BigDecimal calcularTotal(Transacao transacao) {
-        return transacao.getItens().stream()
+    private BigDecimal calculateTotal(Transacao transaction) {
+        return transaction.getItens().stream()
                 .map(item -> item.getPrecoUnitario()
                         .multiply(BigDecimal.valueOf(item.getQuantidade())))
                 .reduce(ZERO, BigDecimal::add);
     }
 
-    private String getTipoLabel(Transacao transacao) {
-        return Boolean.TRUE.equals(transacao.getTipo()) ? "Venda" : "Compra";
+    private String getTransactionTypeLabel(Transacao transaction) {
+        return Boolean.TRUE.equals(transaction.getTipo()) ? "Venda" : "Compra";
     }
 
     private void setText(Row row, int column, String value) {
@@ -453,7 +458,7 @@ public class ExportacaoService {
         cell.setCellStyle(style);
     }
 
-    private record Estilos(
+    private record Styles(
             CellStyle header,
             CellStyle currency,
             CellStyle integer,
@@ -461,8 +466,8 @@ public class ExportacaoService {
             CellStyle date
     ) {}
 
-    private static class FluxoDiario {
-        private BigDecimal entradas = ZERO;
-        private BigDecimal saidas = ZERO;
+    private static class DailyCashFlow {
+        private BigDecimal entries = ZERO;
+        private BigDecimal outflows = ZERO;
     }
 }

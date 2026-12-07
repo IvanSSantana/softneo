@@ -152,7 +152,7 @@ function createCashFlowChart(response, ChartConstructor) {
       },
       {
         type: "line",
-        label: "Saldo",
+        label: "Saldo acumulado",
         data: balance,
         borderColor: "#c77b08",
         backgroundColor: "#c77b08",

@@ -48,6 +48,14 @@ export async function apiRequest(path, options = {}) {
 function extractErrorMessage(body) {
   if (!body) return null;
   if (typeof body === "string") return body;
+  if (typeof body.mensagem === "string") {
+    const fieldMessages = body.campos && typeof body.campos === "object"
+      ? Object.entries(body.campos).map(([field, message]) => `${field}: ${message}`)
+      : [];
+
+    return [body.mensagem, ...fieldMessages].join(" ");
+  }
+
   if (typeof body.detail === "string") return body.detail;
   if (typeof body.message === "string") return body.message;
   if (typeof body.title === "string") return body.title;

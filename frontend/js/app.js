@@ -3,12 +3,14 @@ import { showStatus } from "./shared/dom.js";
 
 import {
   initializeProducts,
-  loadProducts
+  loadProducts,
+  loadProductOptions
 } from "./features/products/products.js";
 
 import {
   initializePeople,
-  loadPeople
+  loadPeople,
+  loadPeopleOptions
 } from "./features/people/people.js";
 
 import {
@@ -38,7 +40,9 @@ async function initializeApp() {
 
   const results = await Promise.allSettled([
     loadProducts(),
+    loadProductOptions(),
     loadPeople(),
+    loadPeopleOptions(),
     loadTransactions()
   ]);
 

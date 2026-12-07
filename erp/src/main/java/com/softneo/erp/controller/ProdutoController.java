@@ -1,10 +1,13 @@
 package com.softneo.erp.controller;
 
 import com.softneo.erp.dto.requests.ProdutoSaveRequest;
+import com.softneo.erp.dto.responses.PaginaResponse;
 import com.softneo.erp.dto.responses.ProdutoResponse;
-import com.softneo.erp.model.Produto;
 import com.softneo.erp.service.ProdutoService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,54 +22,47 @@ import java.util.List;
 @RequestMapping("/api/v1/produtos")
 public class ProdutoController {
 
-  private final ProdutoService produtoService;
+    private final ProdutoService productService;
 
-  public ProdutoController(ProdutoService produtoService) {
-    this.produtoService = produtoService;
-  }
-
-  @GetMapping
-  public ResponseEntity<List<ProdutoResponse>> findAll(
-          @RequestParam(required = false) String nome
-  ) {
-    if (nome != null) {
-      List<ProdutoResponse> produtos = produtoService.findByNome(nome);
-
-      if (produtos == null) return ResponseEntity.notFound().build();
-      return ResponseEntity.ok(produtos);
+    public ProdutoController(ProdutoService productService) {
+        this.productService = productService;
     }
 
-    List<ProdutoResponse> produtos = produtoService.findAll();
-    return ResponseEntity.ok(produtos);
-  }
+    @GetMapping
+    public ResponseEntity<PaginaResponse<ProdutoResponse>> findAll(
+            @RequestParam(name = "nome", required = false) String name,
+            @PageableDefault(size = 10, sort = "nome", direction = Sort.Direction.ASC) Pageable pageable
+    ) {
+        return ResponseEntity.ok(productService.findPage(name, pageable));
+    }
 
-  @GetMapping("/{id}")
-  public ResponseEntity<ProdutoResponse> findById(@PathVariable long id) {
-    ProdutoResponse produto = produtoService.findById(id);
-    return ResponseEntity.ok(produto);
-  }
+    @GetMapping("/opcoes")
+    public ResponseEntity<List<ProdutoResponse>> findOptions() {
+        return ResponseEntity.ok(productService.findOptions());
+    }
 
-  @PostMapping
-  public ResponseEntity<ProdutoResponse> create(@Valid @RequestBody ProdutoSaveRequest produto) {
-    ProdutoResponse novoProduto = produtoService.save(produto);
+    @GetMapping("/{id}")
+    public ResponseEntity<ProdutoResponse> findById(@PathVariable long id) {
+        return ResponseEntity.ok(productService.findById(id));
+    }
 
-    return ResponseEntity
-            .status(HttpStatus.CREATED)
-            .body(novoProduto);
-  }
+    @PostMapping
+    public ResponseEntity<ProdutoResponse> create(@Valid @RequestBody ProdutoSaveRequest request) {
+        ProdutoResponse newProduct = productService.save(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(newProduct);
+    }
 
-  @PutMapping("/{id}")
-  public ResponseEntity<ProdutoResponse> update(
-          @PathVariable Long id,
-          @Valid @RequestBody ProdutoSaveRequest produto
-  ) {
-    ProdutoResponse produtoAtualizado = produtoService.update(id, produto);
-    return ResponseEntity.ok(produtoAtualizado);
-  }
+    @PutMapping("/{id}")
+    public ResponseEntity<ProdutoResponse> update(
+            @PathVariable Long id,
+            @Valid @RequestBody ProdutoSaveRequest request
+    ) {
+        return ResponseEntity.ok(productService.update(id, request));
+    }
 
-  @DeleteMapping("/{id}")
-  public ResponseEntity<Void> delete(@PathVariable Long id) {
-    produtoService.delete(id);
-    return ResponseEntity.noContent().build();
-  }
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable long id) {
+        productService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
 }

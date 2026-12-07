@@ -7,14 +7,12 @@ import {
   renderEmptyRow,
   showStatus
 } from "../../shared/dom.js";
-import { loadProducts } from "../products/products.js";
+import { renderPagination } from "../../shared/pagination.js";
+import { loadProducts, loadProductOptions } from "../products/products.js";
 import { refreshCashFlowIfVisible } from "../indicators/cash-flow.js";
 
-// -----------------------------------------------------------------------------
-// Transações com múltiplos itens.
-// TransacaoSaveRequest: tipo, clienteId, vendedorId, itens[]
-// ItemTransacaoSaveRequest: produtoId, quantidade, precoUnitario
-// -----------------------------------------------------------------------------
+let currentPage = 0;
+let pageSize = 10;
 
 function renderDraftItems() {
   const tbody = document.getElementById("itens-transacao-tbody");
@@ -27,7 +25,7 @@ function renderDraftItems() {
 
   const rows = state.draftItems.map((item, index) => {
     const row = document.createElement("tr");
-    const product = state.products.find(
+    const product = state.productOptions.find(
       (candidate) => Number(candidate.id) === Number(item.produtoId)
     );
 
@@ -99,7 +97,7 @@ function addDraftItem() {
   const productId = Number(document.getElementById("transacao-produto").value);
   const quantity = Number(document.getElementById("transacao-quantidade").value);
   const unitPrice = Number(document.getElementById("transacao-preco-unitario").value);
-  const product = state.products.find((item) => Number(item.id) === productId);
+  const product = state.productOptions.find((item) => Number(item.id) === productId);
 
   if (!product) {
     showStatus("transacao-status", "Selecione um produto válido.");
@@ -191,9 +189,32 @@ function renderTransactions() {
   tbody.replaceChildren(...rows);
 }
 
-export async function loadTransactions() {
-  state.transactions = await apiRequest("/transacoes");
+export async function loadTransactions(page = currentPage, size = pageSize) {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  });
+  params.append("sort", "dataTransacao,desc");
+  params.append("sort", "id,desc");
+
+  const response = await apiRequest(`/transacoes?${params.toString()}`);
+  currentPage = response.paginaAtual;
+  pageSize = response.tamanhoPagina;
+  state.transactions = response.conteudo;
+
+  if (!state.transactions.length && response.totalPaginas > 0 && currentPage >= response.totalPaginas) {
+    return loadTransactions(response.totalPaginas - 1, pageSize);
+  }
+
   renderTransactions();
+  renderPagination("transacoes-paginacao", response, changeTransactionPage, "transações");
+  return response;
+}
+
+function changeTransactionPage(page, size) {
+  loadTransactions(page, size).catch((error) => {
+    showStatus("transacao-status", error.message);
+  });
 }
 
 async function submitTransactionForm(event) {
@@ -231,8 +252,9 @@ async function submitTransactionForm(event) {
 
     // O backend atualiza o estoque. O frontend apenas recarrega os dados.
     const refreshResults = await Promise.allSettled([
-      loadTransactions(),
+      loadTransactions(0),
       loadProducts(),
+      loadProductOptions(),
       refreshCashFlowIfVisible()
     ]);
 
@@ -330,6 +352,7 @@ async function handleTransactionTableClick(event) {
       await Promise.all([
         loadTransactions(),
         loadProducts(),
+        loadProductOptions(),
         refreshCashFlowIfVisible()
       ]);
 
@@ -364,7 +387,7 @@ export function initializeTransactions() {
 
   document.getElementById("transacao-produto")
     .addEventListener("change", (event) => {
-      const product = state.products.find(
+      const product = state.productOptions.find(
         (item) => String(item.id) === event.target.value
       );
       document.getElementById("transacao-preco-unitario").value = product?.preco ?? "";

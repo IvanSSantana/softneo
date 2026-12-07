@@ -17,26 +17,26 @@ import java.time.Instant;
 @RequestMapping("/api/v1/indicadores")
 public class EstatisticaController {
 
-  private final FluxoCaixaService fluxoCaixaService;
+  private final FluxoCaixaService cashFlowService;
 
-  public EstatisticaController(FluxoCaixaService fluxoCaixaService) {
-    this.fluxoCaixaService = fluxoCaixaService;
+  public EstatisticaController(FluxoCaixaService cashFlowService) {
+    this.cashFlowService = cashFlowService;
   }
 
   @GetMapping("/fluxo-caixa")
   public FluxoCaixaResponse findCashFlow(
 
-          @RequestParam
-          PeriodoFluxoCaixaGrafico periodo,
+          @RequestParam(name = "periodo")
+          PeriodoFluxoCaixaGrafico period,
 
-          @RequestParam
+          @RequestParam(name = "dataReferencia")
           @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-          Instant dataReferencia
+          Instant referenceDate
 
   ) {
-    return fluxoCaixaService.findCashFlow(
-            periodo,
-            dataReferencia
+    return cashFlowService.findCashFlow(
+            period,
+            referenceDate
     );
   }
 }

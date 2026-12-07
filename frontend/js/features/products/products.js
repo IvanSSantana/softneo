@@ -1,6 +1,7 @@
 import { apiRequest } from "../../api/api-client.js";
 import { state } from "../../shared/state.js";
 import { formatCurrency } from "../../shared/formatters.js";
+import { renderPagination } from "../../shared/pagination.js";
 import {
   createActionButton,
   createCell,
@@ -10,24 +11,52 @@ import {
 } from "../../shared/dom.js";
 
 const PRODUCT_TABLE_COLUMNS = 7;
+let currentPage = 0;
+let pageSize = 10;
+let searchTerm = "";
 
-export async function loadProducts() {
-  state.products = await apiRequest("/produtos");
-  state.displayedProducts = [...state.products];
+function buildProductsQuery(page, size) {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  });
+  params.append("sort", "nome,asc");
+  params.append("sort", "id,asc");
+
+  if (searchTerm) params.set("nome", searchTerm);
+  return params.toString();
+}
+
+export async function loadProducts(page = currentPage, size = pageSize) {
+  const response = await apiRequest(`/produtos?${buildProductsQuery(page, size)}`);
+
+  currentPage = response.paginaAtual;
+  pageSize = response.tamanhoPagina;
+  state.products = response.conteudo;
+
+  if (!state.products.length && response.totalPaginas > 0 && currentPage >= response.totalPaginas) {
+    return loadProducts(response.totalPaginas - 1, pageSize);
+  }
 
   renderProducts();
+  renderPagination("produtos-paginacao", response, changeProductPage, "produtos");
+  return response;
+}
+
+export async function loadProductOptions() {
+  state.productOptions = await apiRequest("/produtos/opcoes");
   populateProductSelect();
 }
 
 function renderProducts() {
   const tbody = document.getElementById("produtos-tbody");
 
-  if (!state.displayedProducts.length) {
+  if (!state.products.length) {
     renderEmptyRow(tbody, PRODUCT_TABLE_COLUMNS, "Nenhum produto encontrado.");
     return;
   }
 
-  const rows = state.displayedProducts.map((product) => {
+  const rows = state.products.map((product) => {
     const row = document.createElement("tr");
     const stockValue = Number(product.preco) * Number(product.quantidade);
 
@@ -59,9 +88,15 @@ function populateProductSelect() {
   setSelectOptions(
     select,
     "Selecione um produto",
-    state.products,
+    state.productOptions,
     (product) => `${product.nome} (estoque: ${product.quantidade})`
   );
+}
+
+function changeProductPage(page, size) {
+  loadProducts(page, size).catch((error) => {
+    showStatus("produto-status", error.message);
+  });
 }
 
 function resetProductForm() {
@@ -115,8 +150,9 @@ async function submitProductForm(event) {
     );
 
     resetProductForm();
+    searchTerm = "";
     document.getElementById("produto-pesquisa").value = "";
-    await loadProducts();
+    await Promise.all([loadProducts(0), loadProductOptions()]);
   } catch (error) {
     showStatus("produto-status", error.message);
   }
@@ -124,24 +160,11 @@ async function submitProductForm(event) {
 
 async function searchProducts(event) {
   event.preventDefault();
-  const searchValue = document.getElementById("produto-pesquisa").value.trim();
-
-  if (!searchValue) {
-    state.displayedProducts = [...state.products];
-    renderProducts();
-    showStatus("produto-status", "");
-    return;
-  }
+  searchTerm = document.getElementById("produto-pesquisa").value.trim();
 
   try {
-    state.displayedProducts = await apiRequest(
-      `/produtos?nome=${encodeURIComponent(searchValue)}`
-    );
-    renderProducts();
-    showStatus(
-      "produto-status",
-      `${state.displayedProducts.length} produto(s) encontrado(s).`
-    );
+    const response = await loadProducts(0);
+    showStatus("produto-status", `${response.totalElementos} produto(s) encontrado(s).`);
   } catch (error) {
     showStatus("produto-status", error.message);
   }
@@ -165,7 +188,7 @@ async function handleProductTableClick(event) {
     try {
       await apiRequest(`/produtos/${productId}`, { method: "DELETE" });
       showStatus("produto-status", "Produto excluído com sucesso.");
-      await loadProducts();
+      await Promise.all([loadProducts(), loadProductOptions()]);
     } catch (error) {
       showStatus("produto-status", error.message);
     }
@@ -185,11 +208,16 @@ export function initializeProducts() {
   document.getElementById("produto-pesquisa-form")
     .addEventListener("submit", searchProducts);
 
-  document.getElementById("btn-limpar-pesquisa").addEventListener("click", () => {
+  document.getElementById("btn-limpar-pesquisa").addEventListener("click", async () => {
+    searchTerm = "";
     document.getElementById("produto-pesquisa").value = "";
-    state.displayedProducts = [...state.products];
-    renderProducts();
-    showStatus("produto-status", "");
+
+    try {
+      await loadProducts(0);
+      showStatus("produto-status", "");
+    } catch (error) {
+      showStatus("produto-status", error.message);
+    }
   });
 
   document.getElementById("produtos-tbody")

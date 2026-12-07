@@ -22,15 +22,15 @@ public class ExportacaoController {
     private static final String EXCEL_CONTENT_TYPE =
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-    private final ExportacaoService exportacaoService;
+    private final ExportacaoService exportService;
 
-    public ExportacaoController(ExportacaoService exportacaoService) {
-        this.exportacaoService = exportacaoService;
+    public ExportacaoController(ExportacaoService exportService) {
+        this.exportService = exportService;
     }
 
     @GetMapping(value = "/excel", produces = EXCEL_CONTENT_TYPE)
-    public ResponseEntity<byte[]> exportarExcel() {
-        byte[] arquivo = exportacaoService.exportarExcel();
+    public ResponseEntity<byte[]> exportExcel() {
+        byte[] file = exportService.exportExcel();
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.parseMediaType(EXCEL_CONTENT_TYPE));
@@ -39,8 +39,8 @@ public class ExportacaoController {
                         .filename("softneo-exportacao.xlsx")
                         .build()
         );
-        headers.setContentLength(arquivo.length);
+        headers.setContentLength(file.length);
 
-        return new ResponseEntity<>(arquivo, headers, HttpStatus.OK);
+        return new ResponseEntity<>(file, headers, HttpStatus.OK);
     }
 }

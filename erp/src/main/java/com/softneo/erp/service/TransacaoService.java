@@ -3,12 +3,20 @@ package com.softneo.erp.service;
 import com.softneo.erp.dto.requests.ItemTransacaoSaveRequest;
 import com.softneo.erp.dto.requests.TransacaoSaveRequest;
 import com.softneo.erp.dto.responses.ItemTransacaoResponse;
+import com.softneo.erp.dto.responses.PaginaResponse;
 import com.softneo.erp.dto.responses.TransacaoResponse;
+import com.softneo.erp.exception.RegraDeNegocioException;
+import com.softneo.erp.exception.RecursoNaoEncontradoException;
 import com.softneo.erp.model.ItemTransacao;
 import com.softneo.erp.model.Pessoa;
 import com.softneo.erp.model.Produto;
 import com.softneo.erp.model.Transacao;
 import com.softneo.erp.repository.TransacaoRepository;
+import com.softneo.erp.util.PaginationUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,283 +26,280 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class TransacaoService {
 
-  private final TransacaoRepository transacaoRepository;
-  private final ProdutoService produtoService;
-  private final PessoaService pessoaService;
+    private final TransacaoRepository transactionRepository;
+    private final ProdutoService productService;
+    private final PessoaService personService;
 
-  public TransacaoService(
-          TransacaoRepository transacaoRepository,
-          ProdutoService produtoService,
-          PessoaService pessoaService
-  ) {
-    this.transacaoRepository = transacaoRepository;
-    this.produtoService = produtoService;
-    this.pessoaService = pessoaService;
-  }
-
-  @Transactional(readOnly = true)
-  public List<TransacaoResponse> findAll() {
-    return transacaoRepository.findAllByOrderByDataTransacaoDesc()
-            .stream()
-            .map(this::toResponse)
-            .toList();
-  }
-
-  @Transactional(readOnly = true)
-  public TransacaoResponse findById(long id) {
-    return toResponse(findEntityById(id));
-  }
-
-  @Transactional
-  public TransacaoResponse save(TransacaoSaveRequest request) {
-    Map<Long, Produto> produtos = loadProductsFromDb(request.itens());
-
-    Pessoa cliente = pessoaService.findEntityById(request.clienteId());
-    Pessoa vendedor = pessoaService.findEntityById(request.vendedorId());
-
-    Transacao transacao = new Transacao(
-            cliente,
-            vendedor,
-            request.tipo(),
-            Instant.now()
-    );
-
-    for (ItemTransacaoSaveRequest itemRequest : request.itens()) {
-      Produto produto = produtos.get(itemRequest.produtoId());
-
-      int impactoEstoque = calculateInventoryImpact(
-              request.tipo(),
-              itemRequest.quantidade()
-      );
-
-      updateInventory(produto, impactoEstoque);
-
-      transacao.addItem(
-              new ItemTransacao(
-                      produto,
-                      itemRequest.quantidade(),
-                      itemRequest.precoUnitario()
-              )
-      );
+    public TransacaoService(
+            TransacaoRepository transactionRepository,
+            ProdutoService productService,
+            PessoaService personService
+    ) {
+        this.transactionRepository = transactionRepository;
+        this.productService = productService;
+        this.personService = personService;
     }
 
-    Transacao transacaoSalva = transacaoRepository.save(transacao);
-    return toResponse(transacaoSalva);
-  }
+    @Transactional(readOnly = true)
+    public PaginaResponse<TransacaoResponse> findPage(Pageable pageable) {
+        validateSort(pageable);
+        Pageable stablePageable = PaginationUtils.withStableSort(pageable);
 
-  @Transactional
-  public TransacaoResponse update(
-          long id,
-          TransacaoSaveRequest request
-  ) {
-    Transacao transacaoDb = findEntityById(id);
+        Page<Transacao> page = transactionRepository.findAll(stablePageable);
+        List<Long> ids = page.getContent()
+                .stream()
+                .map(Transacao::getId)
+                .toList();
 
-    Map<Long, Produto> produtos = loadProductsFromDb(request.itens());
+        if (ids.isEmpty()) {
+            return PaginaResponse.from(page.map(this::toResponse));
+        }
 
-    for (ItemTransacao itemAntigo : transacaoDb.getItens()) {
-      Produto produtoAntigo = itemAntigo.getProduto();
-      produtos.putIfAbsent(produtoAntigo.getId(), produtoAntigo);
+        Map<Long, Transacao> detailedTransactions = transactionRepository
+                .findWithDetailsByIdIn(ids)
+                .stream()
+                .collect(Collectors.toMap(Transacao::getId, Function.identity()));
+
+        List<TransacaoResponse> content = ids.stream()
+                .map(detailedTransactions::get)
+                .map(this::toResponse)
+                .toList();
+
+        Page<TransacaoResponse> responsePage = new PageImpl<>(
+                content,
+                stablePageable,
+                page.getTotalElements()
+        );
+
+        return PaginaResponse.from(responsePage);
     }
 
-    Map<Long, Integer> impactosEstoque = new HashMap<>();
-
-    for (ItemTransacao itemAntigo : transacaoDb.getItens()) {
-      Long produtoId = itemAntigo.getProduto().getId();
-
-      int impactoAnterior = calculateInventoryImpact(
-              transacaoDb.getTipo(),
-              itemAntigo.getQuantidade()
-      );
-
-      addInventoryImpact(impactosEstoque, produtoId, -impactoAnterior);
+    private void validateSort(Pageable pageable) {
+        for (Sort.Order order : pageable.getSort()) {
+            if (!List.of("id", "dataTransacao", "tipo").contains(order.getProperty())) {
+                throw new IllegalArgumentException("Ordenação não permitida para transações.");
+            }
+        }
     }
 
-    for (ItemTransacaoSaveRequest itemNovo : request.itens()) {
-      int novoImpacto = calculateInventoryImpact(
-              request.tipo(),
-              itemNovo.quantidade()
-      );
-
-      addInventoryImpact(
-              impactosEstoque,
-              itemNovo.produtoId(),
-              novoImpacto
-      );
+    @Transactional(readOnly = true)
+    public TransacaoResponse findById(long id) {
+        return toResponse(findTransactionEntityById(id));
     }
 
-    for (Map.Entry<Long, Integer> entrada : impactosEstoque.entrySet()) {
-      Produto produto = produtos.get(entrada.getKey());
-      updateInventory(produto, entrada.getValue());
+    @Transactional
+    public TransacaoResponse save(TransacaoSaveRequest request) {
+        Map<Long, Produto> products = loadProductsFromDb(request.itens());
+        Pessoa customer = personService.findEntityById(request.clienteId());
+        Pessoa seller = personService.findEntityById(request.vendedorId());
+
+        Transacao transaction = new Transacao(
+                customer,
+                seller,
+                request.tipo(),
+                Instant.now()
+        );
+
+        for (ItemTransacaoSaveRequest itemRequest : request.itens()) {
+            Produto product = products.get(itemRequest.produtoId());
+            int inventoryImpact = calculateInventoryImpact(
+                    request.tipo(),
+                    itemRequest.quantidade()
+            );
+
+            updateInventory(product, inventoryImpact);
+            transaction.addItem(new ItemTransacao(
+                    product,
+                    itemRequest.quantidade(),
+                    itemRequest.precoUnitario()
+            ));
+        }
+
+        return toResponse(transactionRepository.save(transaction));
     }
 
-    transacaoDb.setCliente(
-            pessoaService.findEntityById(request.clienteId())
-    );
-    transacaoDb.setVendedor(
-            pessoaService.findEntityById(request.vendedorId())
-    );
-    transacaoDb.setTipo(request.tipo());
+    @Transactional
+    public TransacaoResponse update(long id, TransacaoSaveRequest request) {
+        Transacao transaction = findTransactionEntityById(id);
+        Map<Long, Produto> products = loadProductsFromDb(request.itens());
 
-    atualizarItens(transacaoDb, request.itens(), produtos);
+        for (ItemTransacao previousItem : transaction.getItens()) {
+            Produto previousProduct = previousItem.getProduto();
+            products.putIfAbsent(previousProduct.getId(), previousProduct);
+        }
 
-    return toResponse(transacaoRepository.save(transacaoDb));
-  }
+        Map<Long, Integer> inventoryImpacts = new HashMap<>();
 
-  @Transactional
-  public void delete(long id) {
-    Transacao transacao = findEntityById(id);
+        for (ItemTransacao previousItem : transaction.getItens()) {
+            Long productId = previousItem.getProduto().getId();
+            int previousImpact = calculateInventoryImpact(
+                    transaction.getTipo(),
+                    previousItem.getQuantidade()
+            );
+            addInventoryImpact(inventoryImpacts, productId, -previousImpact);
+        }
 
-    for (ItemTransacao item : transacao.getItens()) {
-      int impacto = calculateInventoryImpact(
-              transacao.getTipo(),
-              item.getQuantidade()
-      );
+        for (ItemTransacaoSaveRequest newItem : request.itens()) {
+            int newImpact = calculateInventoryImpact(
+                    request.tipo(),
+                    newItem.quantidade()
+            );
+            addInventoryImpact(inventoryImpacts, newItem.produtoId(), newImpact);
+        }
 
-      updateInventory(item.getProduto(), -impacto);
+        for (Map.Entry<Long, Integer> entry : inventoryImpacts.entrySet()) {
+            updateInventory(products.get(entry.getKey()), entry.getValue());
+        }
+
+        transaction.setCliente(personService.findEntityById(request.clienteId()));
+        transaction.setVendedor(personService.findEntityById(request.vendedorId()));
+        transaction.setTipo(request.tipo());
+        updateItems(transaction, request.itens(), products);
+
+        return toResponse(transactionRepository.save(transaction));
     }
 
-    transacaoRepository.delete(transacao);
-  }
+    @Transactional
+    public void delete(long id) {
+        Transacao transaction = findTransactionEntityById(id);
 
-  private void atualizarItens(
-          Transacao transacao,
-          List<ItemTransacaoSaveRequest> itensRecebidos,
-          Map<Long, Produto> produtos
-  ) {
-    Map<Long, ItemTransacao> itensExistentes = new HashMap<>();
+        for (ItemTransacao item : transaction.getItens()) {
+            int inventoryImpact = calculateInventoryImpact(
+                    transaction.getTipo(),
+                    item.getQuantidade()
+            );
+            updateInventory(item.getProduto(), -inventoryImpact);
+        }
 
-    for (ItemTransacao item : transacao.getItens()) {
-      Long produtoId = item.getProduto().getId();
-      itensExistentes.put(produtoId, item);
+        transactionRepository.delete(transaction);
     }
 
-    for (ItemTransacaoSaveRequest itemRequest : itensRecebidos) {
-      Long produtoId = itemRequest.produtoId();
-      ItemTransacao itemExistente = itensExistentes.remove(produtoId);
+    private void updateItems(
+            Transacao transaction,
+            List<ItemTransacaoSaveRequest> receivedItems,
+            Map<Long, Produto> products
+    ) {
+        Map<Long, ItemTransacao> existingItems = new HashMap<>();
 
-      if (itemExistente != null) {
-        itemExistente.setQuantidade(itemRequest.quantidade());
-        itemExistente.setPrecoUnitario(itemRequest.precoUnitario());
-      } else {
-        Produto produto = produtos.get(produtoId);
+        for (ItemTransacao item : transaction.getItens()) {
+            existingItems.put(item.getProduto().getId(), item);
+        }
 
-        transacao.addItem(
-                new ItemTransacao(
-                        produto,
+        for (ItemTransacaoSaveRequest itemRequest : receivedItems) {
+            Long productId = itemRequest.produtoId();
+            ItemTransacao existingItem = existingItems.remove(productId);
+
+            if (existingItem != null) {
+                existingItem.setQuantidade(itemRequest.quantidade());
+                existingItem.setPrecoUnitario(itemRequest.precoUnitario());
+            } else {
+                transaction.addItem(new ItemTransacao(
+                        products.get(productId),
                         itemRequest.quantidade(),
                         itemRequest.precoUnitario()
-                )
+                ));
+            }
+        }
+
+        for (ItemTransacao removedItem : existingItems.values()) {
+            transaction.removeItem(removedItem);
+        }
+    }
+
+    private Transacao findTransactionEntityById(long id) {
+        return transactionRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Transação não encontrada com o ID: " + id
+                ));
+    }
+
+    private Map<Long, Produto> loadProductsFromDb(List<ItemTransacaoSaveRequest> items) {
+        Map<Long, Produto> products = new LinkedHashMap<>();
+
+        for (ItemTransacaoSaveRequest item : items) {
+            Long productId = item.produtoId();
+
+            if (products.containsKey(productId)) {
+                throw new IllegalArgumentException(
+                        "O produto de ID " + productId + " foi informado mais de uma vez."
+                );
+            }
+
+            products.put(productId, productService.findEntityById(productId));
+        }
+
+        return products;
+    }
+
+    private int calculateInventoryImpact(Boolean type, int quantity) {
+        if (type == null) {
+            throw new IllegalArgumentException("O tipo da transação é obrigatório.");
+        }
+
+        return type ? -quantity : quantity;
+    }
+
+    private void addInventoryImpact(
+            Map<Long, Integer> inventoryImpacts,
+            Long productId,
+            int impact
+    ) {
+        inventoryImpacts.merge(productId, impact, Integer::sum);
+    }
+
+    private void updateInventory(Produto product, int impact) {
+        int finalStock = product.getQuantidade() + impact;
+
+        if (finalStock < 0) {
+            throw new RegraDeNegocioException(
+                    "Estoque insuficiente para o produto: " + product.getNome()
+                            + ". Estoque disponível: " + product.getQuantidade()
+            );
+        }
+
+        product.setQuantidade(finalStock);
+    }
+
+    private ItemTransacaoResponse toItemResponse(ItemTransacao item) {
+        BigDecimal subtotal = item.getPrecoUnitario()
+                .multiply(BigDecimal.valueOf(item.getQuantidade()));
+
+        return new ItemTransacaoResponse(
+                item.getId(),
+                item.getProduto().getId(),
+                item.getProduto().getNome(),
+                item.getQuantidade(),
+                item.getPrecoUnitario(),
+                subtotal
         );
-      }
     }
 
-    for (ItemTransacao itemRemovido : itensExistentes.values()) {
-      transacao.removeItem(itemRemovido);
-    }
-  }
+    private TransacaoResponse toResponse(Transacao transaction) {
+        List<ItemTransacaoResponse> items = transaction.getItens()
+                .stream()
+                .map(this::toItemResponse)
+                .toList();
 
-  private Transacao findEntityById(long id) {
-    return transacaoRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException(
-                    "Transação não encontrada com o ID: " + id
-            ));
-  }
+        BigDecimal total = items.stream()
+                .map(ItemTransacaoResponse::subtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-  private Map<Long, Produto> loadProductsFromDb(
-          List<ItemTransacaoSaveRequest> itens
-  ) {
-    Map<Long, Produto> produtos = new LinkedHashMap<>();
-
-    for (ItemTransacaoSaveRequest item : itens) {
-      Long produtoId = item.produtoId();
-
-      if (produtos.containsKey(produtoId)) {
-        throw new IllegalArgumentException(
-                "O produto de ID " + produtoId
-                        + " foi informado mais de uma vez."
+        return new TransacaoResponse(
+                transaction.getId(),
+                transaction.getTipo(),
+                transaction.getCliente().getId(),
+                transaction.getCliente().getNome(),
+                transaction.getVendedor().getId(),
+                transaction.getVendedor().getNome(),
+                transaction.getDataTransacao(),
+                total,
+                items
         );
-      }
-
-      produtos.put(
-              produtoId,
-              produtoService.findEntityById(produtoId)
-      );
     }
-
-    return produtos;
-  }
-
-  private int calculateInventoryImpact(Boolean tipo, int quantidade) {
-    if (tipo == null) {
-      throw new IllegalArgumentException(
-              "O tipo da transação é obrigatório."
-      );
-    }
-
-    return tipo ? -quantidade : quantidade;
-  }
-
-  private void addInventoryImpact(
-          Map<Long, Integer> impactosEstoque,
-          Long produtoId,
-          int impacto
-  ) {
-    impactosEstoque.merge(produtoId, impacto, Integer::sum);
-  }
-
-  private void updateInventory(Produto produto, int impacto) {
-    int estoqueFinal = produto.getQuantidade() + impacto;
-
-    if (estoqueFinal < 0) {
-      throw new IllegalArgumentException(
-              "Estoque insuficiente para o produto: "
-                      + produto.getNome()
-                      + ". Estoque disponível: "
-                      + produto.getQuantidade()
-      );
-    }
-
-    produto.setQuantidade(estoqueFinal);
-  }
-
-  private ItemTransacaoResponse toItemResponse(ItemTransacao item) {
-    BigDecimal subtotal = item.getPrecoUnitario()
-            .multiply(BigDecimal.valueOf(item.getQuantidade()));
-
-    return new ItemTransacaoResponse(
-            item.getId(),
-            item.getProduto().getId(),
-            item.getProduto().getNome(),
-            item.getQuantidade(),
-            item.getPrecoUnitario(),
-            subtotal
-    );
-  }
-
-  private TransacaoResponse toResponse(Transacao transacao) {
-    List<ItemTransacaoResponse> itensResponse = transacao.getItens()
-            .stream()
-            .map(this::toItemResponse)
-            .toList();
-
-    BigDecimal total = itensResponse.stream()
-            .map(ItemTransacaoResponse::subtotal)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-    return new TransacaoResponse(
-            transacao.getId(),
-            transacao.getTipo(),
-            transacao.getCliente().getId(),
-            transacao.getCliente().getNome(),
-            transacao.getVendedor().getId(),
-            transacao.getVendedor().getNome(),
-            transacao.getDataTransacao(),
-            total,
-            itensResponse
-    );
-  }
 }
