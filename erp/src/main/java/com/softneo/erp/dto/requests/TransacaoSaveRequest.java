@@ -20,6 +20,9 @@ public record TransacaoSaveRequest(
         @Positive(message = "O ID do vendedor deve ser positivo.")
         Long vendedorId,
 
+        @Positive(message = "O ID da filial deve ser positivo.")
+        Long filialId,
+
         @NotEmpty(message = "A transação deve possuir pelo menos um produto.")
         List<@NotNull @Valid ItemTransacaoSaveRequest> itens
 

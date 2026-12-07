@@ -712,7 +712,7 @@ body > div > aside nav button img {
 
 .transaction-header-fields {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 15px 18px;
 }
 
@@ -791,7 +791,7 @@ body > div > aside nav button img {
   background: #e3e3e3;
 }
 
-#transacoes-tbody td:nth-child(5) {
+#transacoes-tbody td:nth-child(6) {
   min-width: 220px;
 }
 
@@ -1343,5 +1343,199 @@ body > div.app-layout > main {
 
   .pagination-summary {
     flex-basis: 100%;
+  }
+}
+
+/* Filiais e visão regional */
+#view-filiais .filial-page-header,
+#view-indicadores .regional-sales-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 22px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--border);
+}
+
+.filial-page-header h2,
+.regional-sales-header h3 {
+  margin: 0 0 6px;
+}
+
+.filial-page-header p,
+.regional-sales-header p {
+  margin: 0;
+  color: #555;
+}
+
+#btn-nova-filial {
+  min-height: 46px;
+  padding: 8px 18px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-medium);
+  background: var(--brand-orange);
+  color: #111;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+#filial-form {
+  margin: 0 0 22px;
+  padding: 20px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-large);
+  background: #f1f1f1;
+  box-shadow: var(--shadow);
+}
+
+#filial-form:not([hidden]) {
+  display: block;
+}
+
+#filial-form h3 {
+  margin-bottom: 18px;
+}
+
+.filial-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 18px;
+  margin-bottom: 18px;
+}
+
+.filial-form-grid > div,
+.filial-list-filters > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.filial-list-filters {
+  display: flex;
+  justify-content: flex-end;
+  margin: 8px 0 18px;
+}
+
+.filial-list-filters > div {
+  width: min(360px, 100%);
+}
+
+#view-filiais #filiais-tbody td:nth-child(4) {
+  min-width: 230px;
+}
+
+#view-indicadores .regional-sales-panel {
+  margin-top: 28px;
+  padding: 22px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-large);
+  background: #f1f1f1;
+  box-shadow: var(--shadow);
+}
+
+.regional-sales-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 0;
+}
+
+.regional-sales-filters > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 145px;
+}
+
+.regional-sales-filters button {
+  min-height: 43px;
+}
+
+.regional-sales-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.regional-sales-summary article {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  padding: 15px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-medium);
+  background: #fff;
+}
+
+.regional-sales-summary span {
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.regional-sales-summary strong {
+  font-size: clamp(1.2rem, 2vw, 1.7rem);
+}
+
+.regional-sales-chart-container {
+  position: relative;
+  width: 100%;
+  height: clamp(300px, 38vw, 440px);
+  margin-bottom: 22px;
+  padding: 15px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-medium);
+  background: #fff;
+}
+
+.regional-sales-table table {
+  background: #fff;
+}
+
+@media (max-width: 1000px) {
+  #view-filiais .filial-page-header,
+  #view-indicadores .regional-sales-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .regional-sales-filters {
+    justify-content: flex-start;
+  }
+
+  .filial-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .filial-form-grid,
+  .regional-sales-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .regional-sales-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .regional-sales-filters > div:nth-child(3),
+  .regional-sales-filters button {
+    grid-column: 1 / -1;
+  }
+
+  .regional-sales-filters button,
+  #btn-nova-filial {
+    width: 100%;
+  }
+
+  .regional-sales-chart-container {
+    height: 360px;
+    padding: 8px;
   }
 }

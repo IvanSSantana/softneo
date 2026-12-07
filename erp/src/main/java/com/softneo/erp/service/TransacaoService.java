@@ -7,6 +7,7 @@ import com.softneo.erp.dto.responses.PaginaResponse;
 import com.softneo.erp.dto.responses.TransacaoResponse;
 import com.softneo.erp.exception.RegraDeNegocioException;
 import com.softneo.erp.exception.RecursoNaoEncontradoException;
+import com.softneo.erp.model.Filial;
 import com.softneo.erp.model.ItemTransacao;
 import com.softneo.erp.model.Pessoa;
 import com.softneo.erp.model.Produto;
@@ -35,15 +36,18 @@ public class TransacaoService {
     private final TransacaoRepository transactionRepository;
     private final ProdutoService productService;
     private final PessoaService personService;
+    private final FilialService branchService;
 
     public TransacaoService(
             TransacaoRepository transactionRepository,
             ProdutoService productService,
-            PessoaService personService
+            PessoaService personService,
+            FilialService branchService
     ) {
         this.transactionRepository = transactionRepository;
         this.productService = productService;
         this.personService = personService;
+        this.branchService = branchService;
     }
 
     @Transactional(readOnly = true)
@@ -98,6 +102,7 @@ public class TransacaoService {
         Map<Long, Produto> products = loadProductsFromDb(request.itens());
         Pessoa customer = personService.findEntityById(request.clienteId());
         Pessoa seller = personService.findEntityById(request.vendedorId());
+        Filial branch = findBranchForTransaction(request.filialId(), request.tipo());
 
         Transacao transaction = new Transacao(
                 customer,
@@ -105,6 +110,7 @@ public class TransacaoService {
                 request.tipo(),
                 Instant.now()
         );
+        transaction.setFilial(branch);
 
         for (ItemTransacaoSaveRequest itemRequest : request.itens()) {
             Produto product = products.get(itemRequest.produtoId());
@@ -160,6 +166,7 @@ public class TransacaoService {
         transaction.setCliente(personService.findEntityById(request.clienteId()));
         transaction.setVendedor(personService.findEntityById(request.vendedorId()));
         transaction.setTipo(request.tipo());
+        transaction.setFilial(findBranchForTransaction(request.filialId(), request.tipo()));
         updateItems(transaction, request.itens(), products);
 
         return toResponse(transactionRepository.save(transaction));
@@ -210,6 +217,16 @@ public class TransacaoService {
         for (ItemTransacao removedItem : existingItems.values()) {
             transaction.removeItem(removedItem);
         }
+    }
+
+    private Filial findBranchForTransaction(Long branchId, Boolean type) {
+        if (Boolean.TRUE.equals(type) && branchId == null) {
+            throw new RegraDeNegocioException(
+                    "Selecione a filial responsável pela venda."
+            );
+        }
+
+        return branchId == null ? null : branchService.findEntityById(branchId);
     }
 
     private Transacao findTransactionEntityById(long id) {
@@ -297,6 +314,10 @@ public class TransacaoService {
                 transaction.getCliente().getNome(),
                 transaction.getVendedor().getId(),
                 transaction.getVendedor().getNome(),
+                transaction.getFilial() == null ? null : transaction.getFilial().getId(),
+                transaction.getFilial() == null ? null : transaction.getFilial().getNome(),
+                transaction.getCidadeFilial(),
+                transaction.getEstadoFilial(),
                 transaction.getDataTransacao(),
                 total,
                 items

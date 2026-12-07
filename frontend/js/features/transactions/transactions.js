@@ -10,6 +10,7 @@ import {
 import { renderPagination } from "../../shared/pagination.js";
 import { loadProducts, loadProductOptions } from "../products/products.js";
 import { refreshCashFlowIfVisible } from "../indicators/cash-flow.js";
+import { refreshRegionalSalesIfVisible } from "../indicators/regional-sales.js";
 
 let currentPage = 0;
 let pageSize = 10;
@@ -157,7 +158,7 @@ function renderTransactions() {
   const tbody = document.getElementById("transacoes-tbody");
 
   if (!state.transactions.length) {
-    renderEmptyRow(tbody, 8, "Nenhuma transação cadastrada.");
+    renderEmptyRow(tbody, 9, "Nenhuma transação cadastrada.");
     return;
   }
 
@@ -172,6 +173,9 @@ function renderTransactions() {
       createCell(transaction.tipo ? "Venda" : "Compra"),
       createCell(transaction.clienteNome),
       createCell(transaction.vendedorNome),
+      createCell(transaction.filialNome
+        ? `${transaction.filialNome} — ${transaction.cidadeFilial}/${transaction.estadoFilial}`
+        : "—"),
       createCell(itemNames || "—"),
       createCell(formatCurrency(transaction.total)),
       createCell(formatDate(transaction.dataTransacao))
@@ -227,11 +231,20 @@ async function submitTransactionForm(event) {
 
   const transactionId = document.getElementById("transacao-id").value;
   const typeValue = document.getElementById("transacao-tipo").value;
+  const branchId = document.getElementById("transacao-filial").value;
+
+  if (typeValue === "true" && !branchId) {
+    showStatus("transacao-status", "Selecione a filial responsável pela venda.");
+    return;
+  }
 
   const payload = {
     tipo: typeValue === "true",
     clienteId: Number(document.getElementById("transacao-cliente").value),
     vendedorId: Number(document.getElementById("transacao-vendedor").value),
+    filialId: document.getElementById("transacao-filial").value
+      ? Number(document.getElementById("transacao-filial").value)
+      : null,
     itens: state.draftItems.map((item) => ({
       produtoId: Number(item.produtoId),
       quantidade: Number(item.quantidade),
@@ -255,7 +268,8 @@ async function submitTransactionForm(event) {
       loadTransactions(0),
       loadProducts(),
       loadProductOptions(),
-      refreshCashFlowIfVisible()
+      refreshCashFlowIfVisible(),
+      refreshRegionalSalesIfVisible()
     ]);
 
     const refreshFailed = refreshResults.some(
@@ -279,6 +293,7 @@ function editTransaction(transaction) {
   document.getElementById("transacao-id").value = transaction.id;
   document.getElementById("transacao-cliente").value = transaction.clienteId;
   document.getElementById("transacao-vendedor").value = transaction.vendedorId;
+  document.getElementById("transacao-filial").value = transaction.filialId ?? "";
   document.getElementById("transacao-tipo").value = String(transaction.tipo);
 
   state.draftItems = (transaction.itens ?? []).map((item) => ({
@@ -353,7 +368,8 @@ async function handleTransactionTableClick(event) {
         loadTransactions(),
         loadProducts(),
         loadProductOptions(),
-        refreshCashFlowIfVisible()
+        refreshCashFlowIfVisible(),
+        refreshRegionalSalesIfVisible()
       ]);
 
       showStatus(

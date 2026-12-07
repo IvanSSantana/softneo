@@ -3,6 +3,8 @@ export const state = {
   productOptions: [],
   people: [],
   peopleOptions: [],
+  filiais: [],
+  filialOptions: [],
   transactions: [],
   draftItems: []
 };

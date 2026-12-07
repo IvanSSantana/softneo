@@ -3,9 +3,11 @@ package com.softneo.erp.service;
 import com.softneo.erp.dto.requests.PessoaSaveRequest;
 import com.softneo.erp.dto.responses.PaginaResponse;
 import com.softneo.erp.dto.responses.PessoaResponse;
+import com.softneo.erp.enums.NaturezaPessoa;
 import com.softneo.erp.exception.RegraDeNegocioException;
 import com.softneo.erp.exception.RecursoNaoEncontradoException;
 import com.softneo.erp.model.Pessoa;
+import com.softneo.erp.repository.FilialRepository;
 import com.softneo.erp.repository.PessoaRepository;
 import com.softneo.erp.repository.TransacaoRepository;
 import com.softneo.erp.util.PaginationUtils;
@@ -21,13 +23,16 @@ public class PessoaService {
 
     private final PessoaRepository personRepository;
     private final TransacaoRepository transactionRepository;
+    private final FilialRepository filialRepository;
 
     public PessoaService(
             PessoaRepository personRepository,
-            TransacaoRepository transactionRepository
+            TransacaoRepository transactionRepository,
+            FilialRepository filialRepository
     ) {
         this.personRepository = personRepository;
         this.transactionRepository = transactionRepository;
+        this.filialRepository = filialRepository;
     }
 
     @Transactional(readOnly = true)
@@ -79,6 +84,13 @@ public class PessoaService {
     @Transactional
     public PessoaResponse update(long id, PessoaSaveRequest request) {
         Pessoa existingPerson = findPersonEntityById(id);
+        if (request.natureza() != NaturezaPessoa.JURIDICA
+                && filialRepository.existsByPessoaJuridica_Id(id)) {
+            throw new RegraDeNegocioException(
+                    "A pessoa possui filiais cadastradas e não pode deixar de ser pessoa jurídica."
+            );
+        }
+
         existingPerson.setNome(request.nome().trim());
         existingPerson.setContato(request.contato() == null ? null : request.contato().trim());
         existingPerson.setNatureza(request.natureza());
@@ -91,6 +103,12 @@ public class PessoaService {
         Pessoa person = findPersonEntityById(id);
         boolean usedAsCustomer = transactionRepository.existsByCliente_Id(id);
         boolean usedAsSeller = transactionRepository.existsByVendedor_Id(id);
+
+        if (filialRepository.existsByPessoaJuridica_Id(id)) {
+            throw new RegraDeNegocioException(
+                    "A pessoa possui filiais cadastradas. Remova ou transfira as filiais antes de excluí-la."
+            );
+        }
 
         if (usedAsCustomer || usedAsSeller) {
             throw new RegraDeNegocioException(

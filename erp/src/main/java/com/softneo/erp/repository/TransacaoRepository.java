@@ -17,6 +17,7 @@ public interface TransacaoRepository extends JpaRepository<Transacao, Long> {
   @EntityGraph(attributePaths = {
           "cliente",
           "vendedor",
+          "filial",
           "itens",
           "itens.produto"
   })
@@ -27,6 +28,7 @@ public interface TransacaoRepository extends JpaRepository<Transacao, Long> {
     FROM Transacao t
     LEFT JOIN FETCH t.cliente
     LEFT JOIN FETCH t.vendedor
+    LEFT JOIN FETCH t.filial
     LEFT JOIN FETCH t.itens item
     LEFT JOIN FETCH item.produto
     WHERE t.id IN :ids
@@ -37,6 +39,7 @@ public interface TransacaoRepository extends JpaRepository<Transacao, Long> {
   @EntityGraph(attributePaths = {
           "cliente",
           "vendedor",
+          "filial",
           "itens",
           "itens.produto"
   })
@@ -61,4 +64,54 @@ public interface TransacaoRepository extends JpaRepository<Transacao, Long> {
 
   boolean existsByCliente_Id(long id);
   boolean existsByVendedor_Id(long id);
+
+  boolean existsByFilial_Id(Long filialId);
+
+  long countByTipoTrueAndFilialIsNullAndDataTransacaoGreaterThanEqualAndDataTransacaoLessThan(
+          Instant inicio,
+          Instant fim
+  );
+
+  @Query("""
+    SELECT
+        t.estadoFilial AS regiao,
+        t.estadoFilial AS estado,
+        '' AS cidade,
+        COUNT(DISTINCT t.id) AS quantidadeVendas,
+        SUM(item.quantidade * item.precoUnitario) AS totalVendas
+    FROM Transacao t
+    JOIN t.itens item
+    WHERE t.tipo = true
+      AND t.estadoFilial IS NOT NULL
+      AND t.dataTransacao >= :inicio
+      AND t.dataTransacao < :fim
+    GROUP BY t.estadoFilial
+    ORDER BY SUM(item.quantidade * item.precoUnitario) DESC, t.estadoFilial ASC
+    """)
+  List<com.softneo.erp.repository.projection.VendasPorRegiaoProjection> findSalesGroupedByState(
+          @Param("inicio") Instant inicio,
+          @Param("fim") Instant fim
+  );
+
+  @Query("""
+    SELECT
+        CONCAT(CONCAT(t.cidadeFilial, ' - '), t.estadoFilial) AS regiao,
+        t.estadoFilial AS estado,
+        t.cidadeFilial AS cidade,
+        COUNT(DISTINCT t.id) AS quantidadeVendas,
+        SUM(item.quantidade * item.precoUnitario) AS totalVendas
+    FROM Transacao t
+    JOIN t.itens item
+    WHERE t.tipo = true
+      AND t.estadoFilial IS NOT NULL
+      AND t.cidadeFilial IS NOT NULL
+      AND t.dataTransacao >= :inicio
+      AND t.dataTransacao < :fim
+    GROUP BY t.estadoFilial, t.cidadeFilial
+    ORDER BY SUM(item.quantidade * item.precoUnitario) DESC, t.estadoFilial ASC, t.cidadeFilial ASC
+    """)
+  List<com.softneo.erp.repository.projection.VendasPorRegiaoProjection> findSalesGroupedByCity(
+          @Param("inicio") Instant inicio,
+          @Param("fim") Instant fim
+  );
 }

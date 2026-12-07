@@ -107,6 +107,38 @@
           <li>
             <button
               type="button"
+              data-view-target="filiais"
+              aria-controls="view-filiais"
+            >
+              <svg
+                class="navigation-icon"
+                width="54"
+                height="54"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path
+                  d="M3 21V7.5L12 3L21 7.5V21H3Z"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M8 21V13H16V21M7 9H7.01M12 9H12.01M17 9H17.01"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+              </svg>
+              Filiais
+            </button>
+          </li>
+
+          <li>
+            <button
+              type="button"
               data-view-target="indicadores"
               aria-controls="view-indicadores"
             >
@@ -306,6 +338,84 @@
             aria-live="polite"
           ></p>
 
+        </section>
+
+        <section
+          class="regional-sales-panel"
+          aria-labelledby="titulo-vendas-regiao"
+        >
+          <header class="regional-sales-header">
+            <div>
+              <h3 id="titulo-vendas-regiao">Vendas por região</h3>
+              <p>Analise o faturamento das vendas conforme a filial de origem.</p>
+            </div>
+
+            <form id="regional-vendas-filtros" class="regional-sales-filters">
+              <div>
+                <label for="regional-data-inicio">De</label>
+                <input type="date" id="regional-data-inicio" required>
+              </div>
+
+              <div>
+                <label for="regional-data-fim">Até</label>
+                <input type="date" id="regional-data-fim" required>
+              </div>
+
+              <div>
+                <label for="regional-agrupamento">Agrupar por</label>
+                <select id="regional-agrupamento">
+                  <option value="ESTADO">Estado</option>
+                  <option value="CIDADE">Cidade</option>
+                </select>
+              </div>
+
+              <button type="submit" id="btn-atualizar-vendas-regiao">
+                Atualizar relatório
+              </button>
+            </form>
+          </header>
+
+          <div class="regional-sales-summary" aria-live="polite">
+            <article>
+              <span>Total de vendas atribuídas</span>
+              <strong id="regional-total-vendas">R$ 0,00</strong>
+            </article>
+            <article>
+              <span>Vendas consideradas</span>
+              <strong id="regional-quantidade-vendas">0</strong>
+            </article>
+            <article>
+              <span>Vendas sem filial</span>
+              <strong id="regional-vendas-sem-filial">0</strong>
+            </article>
+          </div>
+
+          <div class="regional-sales-chart-container">
+            <canvas
+              id="regional-vendas-chart"
+              role="img"
+              aria-label="Gráfico de vendas por estado ou cidade"
+            ></canvas>
+          </div>
+
+          <div class="table-scroll regional-sales-table">
+            <p class="table-caption">Detalhamento por região</p>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Região</th>
+                  <th scope="col">UF</th>
+                  <th scope="col">Vendas</th>
+                  <th scope="col">Total</th>
+                </tr>
+              </thead>
+              <tbody id="regional-vendas-tbody">
+                <tr><td colspan="4">Aguardando consulta...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p id="regional-vendas-status" role="status" aria-live="polite"></p>
         </section>
       </section>
 
@@ -548,6 +658,17 @@
               </div>
 
               <div>
+                <label for="transacao-filial">
+                  Filial responsável
+                </label>
+
+                <select id="transacao-filial" name="filialId">
+                  <option value="">Selecione a filial responsável</option>
+                </select>
+                <small>Obrigatória para registrar vendas; opcional para compras.</small>
+              </div>
+
+              <div>
                 <label for="transacao-tipo">
                   Tipo da transação
                 </label>
@@ -716,6 +837,7 @@
                   <th scope="col">Tipo</th>
                   <th scope="col">Cliente</th>
                   <th scope="col">Vendedor</th>
+                  <th scope="col">Filial</th>
                   <th scope="col">Produtos</th>
                   <th scope="col">Total</th>
                   <th scope="col">Data</th>
@@ -725,7 +847,7 @@
 
               <tbody id="transacoes-tbody">
                 <tr>
-                  <td colspan="8">
+                  <td colspan="9">
                     Carregando transações...
                   </td>
                 </tr>
@@ -823,9 +945,6 @@
                 Pessoa jurídica
               </option>
 
-              <option value="NAO_INFORMADA">
-                Não informada
-              </option>
             </select>
           </div>
 
@@ -885,6 +1004,128 @@
 
       </section>
 
+      <!-- FILIAIS -->
+      <section
+        id="view-filiais"
+        aria-labelledby="titulo-filiais"
+        hidden
+      >
+        <header class="filial-page-header">
+          <div>
+            <h2 id="titulo-filiais">Filiais</h2>
+            <p>Cadastre as unidades das pessoas jurídicas e seus endereços.</p>
+          </div>
+          <button type="button" id="btn-nova-filial">Cadastrar filial</button>
+        </header>
+
+        <form id="filial-form" hidden>
+          <h3 id="filial-form-titulo">Nova filial</h3>
+          <input type="hidden" id="filial-id" name="id">
+
+          <div class="filial-form-grid">
+            <div>
+              <label for="filial-pessoa-juridica">Pessoa jurídica responsável</label>
+              <select id="filial-pessoa-juridica" name="pessoaJuridicaId" required>
+                <option value="">Carregando pessoas jurídicas...</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="filial-nome">Nome da filial</label>
+              <input type="text" id="filial-nome" maxlength="100" required placeholder="Ex.: Unidade Centro">
+            </div>
+
+            <div>
+              <label for="filial-logradouro">Logradouro</label>
+              <input type="text" id="filial-logradouro" maxlength="120" required>
+            </div>
+
+            <div>
+              <label for="filial-numero">Número</label>
+              <input type="text" id="filial-numero" maxlength="20" required placeholder="Ex.: 125 ou S/N">
+            </div>
+
+            <div>
+              <label for="filial-complemento">Complemento</label>
+              <input type="text" id="filial-complemento" maxlength="100">
+            </div>
+
+            <div>
+              <label for="filial-bairro">Bairro</label>
+              <input type="text" id="filial-bairro" maxlength="100" required>
+            </div>
+
+            <div>
+              <label for="filial-cidade">Cidade</label>
+              <input type="text" id="filial-cidade" maxlength="100" required>
+            </div>
+
+            <div>
+              <label for="filial-estado">Estado (UF)</label>
+              <select id="filial-estado" required>
+                <option value="">Selecione a UF</option>
+                <option value="AC">AC</option><option value="AL">AL</option>
+                <option value="AP">AP</option><option value="AM">AM</option>
+                <option value="BA">BA</option><option value="CE">CE</option>
+                <option value="DF">DF</option><option value="ES">ES</option>
+                <option value="GO">GO</option><option value="MA">MA</option>
+                <option value="MT">MT</option><option value="MS">MS</option>
+                <option value="MG">MG</option><option value="PA">PA</option>
+                <option value="PB">PB</option><option value="PR">PR</option>
+                <option value="PE">PE</option><option value="PI">PI</option>
+                <option value="RJ">RJ</option><option value="RN">RN</option>
+                <option value="RS">RS</option><option value="RO">RO</option>
+                <option value="RR">RR</option><option value="SC">SC</option>
+                <option value="SP">SP</option><option value="SE">SE</option>
+                <option value="TO">TO</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="filial-cep">CEP</label>
+              <input type="text" id="filial-cep" maxlength="9" inputmode="numeric" placeholder="00000-000">
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit">Salvar filial</button>
+            <button type="button" id="btn-cancelar-filial">Cancelar</button>
+          </div>
+        </form>
+
+        <p id="filial-status" role="status" aria-live="polite"></p>
+
+        <div class="filial-list-filters">
+          <div>
+            <label for="filial-filtro-pessoa">Filtrar por pessoa jurídica</label>
+            <select id="filial-filtro-pessoa">
+              <option value="">Todas as empresas</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <p class="table-caption">Filiais cadastradas</p>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Filial</th>
+                <th scope="col">Pessoa jurídica</th>
+                <th scope="col">Endereço</th>
+                <th scope="col">Cidade</th>
+                <th scope="col">UF</th>
+                <th scope="col">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="filiais-tbody">
+              <tr><td colspan="7">Carregando filiais...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="filiais-paginacao"></div>
+      </section>
+
       <!-- EXPORTAÇÃO -->
 
       <section
@@ -932,6 +1173,11 @@
             <li>
               <strong>Pessoas:</strong>
               pessoas cadastradas e suas naturezas.
+            </li>
+
+            <li>
+              <strong>Filiais:</strong>
+              empresas responsáveis, endereços, cidades e estados.
             </li>
 
             <li>

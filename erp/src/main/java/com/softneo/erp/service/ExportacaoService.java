@@ -1,9 +1,12 @@
 package com.softneo.erp.service;
 
+import com.softneo.erp.model.Endereco;
+import com.softneo.erp.model.Filial;
 import com.softneo.erp.model.ItemTransacao;
 import com.softneo.erp.model.Pessoa;
 import com.softneo.erp.model.Produto;
 import com.softneo.erp.model.Transacao;
+import com.softneo.erp.repository.FilialRepository;
 import com.softneo.erp.repository.PessoaRepository;
 import com.softneo.erp.repository.ProdutoRepository;
 import com.softneo.erp.repository.TransacaoRepository;
@@ -31,15 +34,18 @@ public class ExportacaoService {
 
     private final ProdutoRepository productRepository;
     private final PessoaRepository personRepository;
+    private final FilialRepository filialRepository;
     private final TransacaoRepository transactionRepository;
 
     public ExportacaoService(
             ProdutoRepository productRepository,
             PessoaRepository personRepository,
+            FilialRepository filialRepository,
             TransacaoRepository transactionRepository
     ) {
         this.productRepository = productRepository;
         this.personRepository = personRepository;
+        this.filialRepository = filialRepository;
         this.transactionRepository = transactionRepository;
     }
 
@@ -47,6 +53,7 @@ public class ExportacaoService {
     public byte[] exportExcel() {
         List<Produto> products = productRepository.findAllByOrderByNomeAsc();
         List<Pessoa> people = personRepository.findAllByOrderByNomeAsc();
+        List<Filial> branches = filialRepository.findAllByOrderByNomeAsc();
         List<Transacao> transactions = transactionRepository.findAllByOrderByDataTransacaoDesc();
 
         try (Workbook workbook = new XSSFWorkbook();
@@ -54,9 +61,10 @@ public class ExportacaoService {
 
             Styles styles = createStyles(workbook);
 
-            createSummary(workbook, styles, products, people, transactions);
+            createSummary(workbook, styles, products, people, branches, transactions);
             createInventorySheet(workbook, styles, products);
             createPeopleSheet(workbook, styles, people);
+            createBranchesSheet(workbook, styles, branches);
             createTransactionsSheet(workbook, styles, transactions);
             createItemsSheet(workbook, styles, transactions);
             createCashFlowSheet(workbook, styles, transactions);
@@ -113,6 +121,7 @@ public class ExportacaoService {
             Styles styles,
             List<Produto> products,
             List<Pessoa> people,
+            List<Filial> branches,
             List<Transacao> transactions
     ) {
         Sheet sheet = workbook.createSheet("Resumo");
@@ -144,6 +153,7 @@ public class ExportacaoService {
         );
         createSummaryNumberRow(sheet, rowIndex++, "Produtos cadastrados", products.size());
         createSummaryNumberRow(sheet, rowIndex++, "Pessoas cadastradas", people.size());
+        createSummaryNumberRow(sheet, rowIndex++, "Filiais cadastradas", branches.size());
         createSummaryNumberRow(sheet, rowIndex++, "Transações cadastradas", transactions.size());
         createSummaryCurrencyRow(sheet, rowIndex++, "Valor atual do estoque", inventoryValue, styles.currency());
         createSummaryCurrencyRow(sheet, rowIndex++, "Total de vendas", totalSales, styles.currency());
@@ -226,6 +236,46 @@ public class ExportacaoService {
         finishSheet(sheet, 4);
     }
 
+    private void createBranchesSheet(
+            Workbook workbook,
+            Styles styles,
+            List<Filial> branches
+    ) {
+        Sheet sheet = workbook.createSheet("Filiais");
+        createHeader(
+                sheet,
+                styles.header(),
+                "ID",
+                "Pessoa jurídica",
+                "Filial",
+                "Logradouro",
+                "Número",
+                "Complemento",
+                "Bairro",
+                "Cidade",
+                "Estado",
+                "CEP"
+        );
+
+        int rowIndex = 1;
+        for (Filial branch : branches) {
+            Endereco address = branch.getEndereco();
+            Row row = sheet.createRow(rowIndex++);
+            setNumber(row, 0, branch.getId());
+            setText(row, 1, branch.getPessoaJuridica().getNome());
+            setText(row, 2, branch.getNome());
+            setText(row, 3, address.getLogradouro());
+            setText(row, 4, address.getNumero());
+            setText(row, 5, address.getComplemento());
+            setText(row, 6, address.getBairro());
+            setText(row, 7, address.getCidade());
+            setText(row, 8, address.getEstado());
+            setText(row, 9, address.getCep());
+        }
+
+        finishSheet(sheet, 10);
+    }
+
     private void createTransactionsSheet(
             Workbook workbook,
             Styles styles,
@@ -240,6 +290,9 @@ public class ExportacaoService {
                 "Data e hora",
                 "Cliente",
                 "Vendedor",
+                "Filial",
+                "Cidade da venda",
+                "Estado da venda",
                 "Quantidade de itens",
                 "Total"
         );
@@ -252,11 +305,14 @@ public class ExportacaoService {
             setDateTime(row, 2, transaction.getDataTransacao(), styles.dateTime());
             setText(row, 3, transaction.getCliente().getNome());
             setText(row, 4, transaction.getVendedor().getNome());
-            setNumber(row, 5, transaction.getItens().size(), styles.integer());
-            setCurrency(row, 6, calculateTotal(transaction), styles.currency());
+            setText(row, 5, transaction.getFilial() == null ? null : transaction.getFilial().getNome());
+            setText(row, 6, transaction.getCidadeFilial());
+            setText(row, 7, transaction.getEstadoFilial());
+            setNumber(row, 8, transaction.getItens().size(), styles.integer());
+            setCurrency(row, 9, calculateTotal(transaction), styles.currency());
         }
 
-        finishSheet(sheet, 7);
+        finishSheet(sheet, 10);
     }
 
     private void createItemsSheet(

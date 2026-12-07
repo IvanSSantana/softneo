@@ -24,26 +24,45 @@ import {
 } from "./features/indicators/cash-flow.js";
 
 import { initializeExport } from "./features/export/export.js";
+import {
+  initializeFiliais,
+  loadFiliais,
+  loadFilialOptions,
+  populateFilialPessoaOptions
+} from "./features/filiais/filiais.js";
+import {
+  initializeRegionalSales,
+  loadRegionalSales
+} from "./features/indicators/regional-sales.js";
 
 async function initializeApp() {
   initializeProducts();
   initializePeople();
   initializeTransactions();
   initializeCashFlow();
+  initializeRegionalSales();
+  initializeFiliais();
   initializeExport();
 
   setupNavigation((viewName) => {
     if (viewName === "indicadores") {
       loadCashFlow();
-    };
+      loadRegionalSales();
+    }
+
+    if (viewName === "filiais") {
+      loadFiliais();
+    }
   });
 
   const results = await Promise.allSettled([
     loadProducts(),
     loadProductOptions(),
     loadPeople(),
-    loadPeopleOptions(),
-    loadTransactions()
+    loadPeopleOptions().then(populateFilialPessoaOptions),
+    loadTransactions(),
+    loadFiliais(),
+    loadFilialOptions()
   ]);
 
   const failedLoads = results.filter((result) => result.status === "rejected");

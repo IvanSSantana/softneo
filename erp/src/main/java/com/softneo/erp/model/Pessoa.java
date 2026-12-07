@@ -6,6 +6,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Entity
 @Table(name = "pessoa")
 @Getter
@@ -26,4 +29,7 @@ public class Pessoa {
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 15)
   private NaturezaPessoa natureza;
+
+  @OneToMany(mappedBy = "pessoaJuridica", fetch = FetchType.LAZY)
+  private List<Filial> filiais = new ArrayList<>();
 }

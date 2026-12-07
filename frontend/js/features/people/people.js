@@ -1,6 +1,7 @@
 import { apiRequest } from "../../api/api-client.js";
 import { state } from "../../shared/state.js";
 import { renderPagination } from "../../shared/pagination.js";
+import { openFiliaisForPerson } from "../filiais/filiais.js";
 import {
   createActionButton,
   createCell,
@@ -24,8 +25,7 @@ let pageSize = 10;
 function getNaturezaLabel(natureza) {
   const labels = {
     FISICA: "Pessoa física",
-    JURIDICA: "Pessoa jurídica",
-    NAO_INFORMADA: "Não informada"
+    JURIDICA: "Pessoa jurídica"
   };
 
   return labels[natureza] ?? natureza ?? "—";
@@ -69,6 +69,9 @@ function renderPeople() {
     const actionsCell = document.createElement("td");
     actionsCell.append(
       createActionButton("Editar", "edit-person", person.id),
+      ...(person.natureza === "JURIDICA"
+        ? [createActionButton("Filiais", "manage-branches", person.id)]
+        : []),
       createActionButton("Excluir", "delete-person", person.id)
     );
     row.append(actionsCell);
@@ -126,7 +129,7 @@ function openPersonForm(person = null) {
     document.getElementById(ID_INPUT_ID).value = person.id;
     document.getElementById(NAME_INPUT_ID).value = person.nome ?? "";
     document.getElementById(CONTACT_INPUT_ID).value = person.contato ?? "";
-    document.getElementById(NATUREZA_INPUT_ID).value = person.natureza ?? "NAO_INFORMADA";
+    document.getElementById(NATUREZA_INPUT_ID).value = person.natureza ?? "";
     document.getElementById("pessoa-form-titulo").textContent = `Editar pessoa #${person.id}`;
     document.getElementById(CANCEL_BUTTON_ID).hidden = false;
   } else {
@@ -172,6 +175,11 @@ async function handlePeopleTableClick(event) {
   const id = Number(button.dataset.id);
   const person = state.people.find((item) => Number(item.id) === id);
   if (!person) return;
+
+  if (button.dataset.action === "manage-branches") {
+    openFiliaisForPerson(id);
+    return;
+  }
 
   if (button.dataset.action === "edit-person") {
     openPersonForm(person);

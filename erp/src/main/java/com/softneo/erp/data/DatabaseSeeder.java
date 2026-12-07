@@ -1,6 +1,7 @@
 package com.softneo.erp.data;
 
 import com.softneo.erp.dto.requests.ItemTransacaoSaveRequest;
+import com.softneo.erp.dto.requests.FilialSaveRequest;
 import com.softneo.erp.dto.requests.PessoaSaveRequest;
 import com.softneo.erp.dto.requests.ProdutoSaveRequest;
 import com.softneo.erp.dto.requests.TransacaoSaveRequest;
@@ -8,6 +9,7 @@ import com.softneo.erp.enums.NaturezaPessoa;
 import com.softneo.erp.repository.PessoaRepository;
 import com.softneo.erp.repository.ProdutoRepository;
 import com.softneo.erp.repository.TransacaoRepository;
+import com.softneo.erp.service.FilialService;
 import com.softneo.erp.service.PessoaService;
 import com.softneo.erp.service.ProdutoService;
 import com.softneo.erp.service.TransacaoService;
@@ -37,6 +39,7 @@ public class DatabaseSeeder implements CommandLineRunner {
 
   private final ProdutoService productService;
   private final PessoaService personService;
+  private final FilialService filialService;
   private final TransacaoService transactionService;
 
   private final ProdutoRepository productRepository;
@@ -46,6 +49,7 @@ public class DatabaseSeeder implements CommandLineRunner {
   public DatabaseSeeder(
           ProdutoService productService,
           PessoaService personService,
+          FilialService filialService,
           TransacaoService transactionService,
           ProdutoRepository productRepository,
           PessoaRepository personRepository,
@@ -53,6 +57,7 @@ public class DatabaseSeeder implements CommandLineRunner {
   ) {
     this.productService = productService;
     this.personService = personService;
+    this.filialService = filialService;
     this.transactionService = transactionService;
     this.productRepository = productRepository;
     this.personRepository = personRepository;
@@ -140,72 +145,96 @@ public class DatabaseSeeder implements CommandLineRunner {
             NaturezaPessoa.JURIDICA
     );
 
+    Long branchCentro = createBranch(
+            market,
+            "Unidade Centro",
+            "Avenida Arthur Balsi",
+            "450",
+            null,
+            "Centro",
+            "Barra Bonita",
+            "SP",
+            "17340-000"
+    );
+
+    Long branchJau = createBranch(
+            market,
+            "Unidade Jaú",
+            "Rua Major Prado",
+            "620",
+            null,
+            "Centro",
+            "Jaú",
+            "SP",
+            "17201-450"
+    );
+
     createTransaction(
-            market, distributor, false, 29,
+            market, distributor, false, 29, null,
             createItem(notebook, 4, "3100.00"),
             createItem(mouse, 15, "55.00"),
             createItem(keyboard, 8, "150.00")
     );
 
     createTransaction(
-            mariana, ana, true, 24,
+            mariana, ana, true, 24, branchCentro,
             createItem(notebook, 1, "3799.90"),
             createItem(mouse, 4, "89.90")
     );
 
     createTransaction(
-            carlos, rafael, true, 21,
+            carlos, rafael, true, 21, branchJau,
             createItem(keyboard, 2, "229.90"),
             createItem(monitor, 1, "1099.90")
     );
 
     createTransaction(
-            market, distributor, false, 18,
+            market, distributor, false, 18, null,
             createItem(monitor, 5, "780.00"),
             createItem(headset, 8, "240.00")
     );
 
     createTransaction(
-            mariana, ana, true, 14,
+            mariana, ana, true, 14, branchCentro,
             createItem(notebook, 2, "3899.90"),
             createItem(keyboard, 3, "249.90"),
             createItem(headset, 2, "329.90")
     );
 
     createTransaction(
-            carlos, rafael, true, 10,
+            carlos, rafael, true, 10, branchJau,
             createItem(mouse, 6, "99.90"),
             createItem(monitor, 2, "1199.90")
     );
 
     createTransaction(
-            market, distributor, false, 7,
+            market, distributor, false, 7, null,
             createItem(notebook, 3, "3150.00"),
             createItem(mouse, 10, "58.90"),
             createItem(headset, 5, "235.00")
     );
 
     createTransaction(
-            mariana, ana, true, 4,
+            mariana, ana, true, 4, branchCentro,
             createItem(notebook, 2, "3999.90"),
             createItem(mouse, 8, "104.90"),
             createItem(keyboard, 4, "269.90")
     );
 
     createTransaction(
-            market, distributor, false, 2,
+            market, distributor, false, 2, null,
             createItem(keyboard, 10, "155.00"),
             createItem(monitor, 4, "790.00")
     );
 
     createTransaction(
-            carlos, rafael, true, 0,
+            carlos, rafael, true, 0, branchJau,
             createItem(monitor, 3, "1299.90"),
             createItem(headset, 3, "359.90"),
             createItem(notebook, 1, "4099.90")
     );
 
-    log.info("Seeder concluído: 5 produtos, 6 pessoas e 10 transações.");
+    log.info("Seeder concluído: 5 produtos, 6 pessoas, 2 filiais e 10 transações.");
   }
 
   private boolean databaseHasData() {
@@ -240,11 +269,36 @@ public class DatabaseSeeder implements CommandLineRunner {
     ).id();
   }
 
+  private Long createBranch(
+          Long pessoaJuridicaId,
+          String nome,
+          String logradouro,
+          String numero,
+          String complemento,
+          String bairro,
+          String cidade,
+          String estado,
+          String cep
+  ) {
+    return filialService.save(new FilialSaveRequest(
+            pessoaJuridicaId,
+            nome,
+            logradouro,
+            numero,
+            complemento,
+            bairro,
+            cidade,
+            estado,
+            cep
+    )).id();
+  }
+
   private void createTransaction(
           Long customerId,
           Long sellerId,
           boolean type,
           long daysAgo,
+          Long filialId,
           ItemTransacaoSaveRequest... items
   ) {
     var response = transactionService.save(
@@ -252,6 +306,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                     type,
                     customerId,
                     sellerId,
+                    filialId,
                     List.of(items)
             )
     );

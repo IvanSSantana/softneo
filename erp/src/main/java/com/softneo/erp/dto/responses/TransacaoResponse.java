@@ -11,6 +11,10 @@ public record TransacaoResponse(
         String clienteNome,
         Long vendedorId,
         String vendedorNome,
+        Long filialId,
+        String filialNome,
+        String cidadeFilial,
+        String estadoFilial,
         Instant dataTransacao,
         BigDecimal total,
         List<ItemTransacaoResponse> itens
