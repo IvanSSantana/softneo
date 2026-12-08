@@ -864,10 +864,14 @@ body > div > aside nav button img {
    Mantém as cores e os componentes do design system existente.
    -------------------------------------------------------------------------- */
 .navigation-icon {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 54px;
   height: 54px;
   flex: 0 0 54px;
+  font-size: 36px;
+  line-height: 1;
 }
 
 #view-indicadores {
@@ -1068,6 +1072,7 @@ body > div > aside nav button img {
     width: 44px;
     height: 44px;
     flex-basis: 44px;
+    font-size: 30px;
   }
 }
 
@@ -1076,6 +1081,7 @@ body > div > aside nav button img {
     width: 30px;
     height: 30px;
     flex-basis: 30px;
+    font-size: 22px;
   }
 
   .cash-flow-summary {
