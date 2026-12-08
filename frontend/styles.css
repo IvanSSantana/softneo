@@ -89,7 +89,7 @@ body > div > aside nav button {
   color: #050505;
   cursor: pointer;
   font: inherit;
-  font-size: clamp(1.15rem, 2.2vw, 1.55rem);
+  font-size: clamp(1.15rem, 2.2vw, 1.40rem);
   font-weight: 700;
   text-align: left;
   transition: background-color 140ms ease, transform 140ms ease;
@@ -1537,5 +1537,96 @@ body > div.app-layout > main {
   .regional-sales-chart-container {
     height: 360px;
     padding: 8px;
+  }
+}
+
+
+/* --------------------------------------------------------------------------
+   Cabeçalhos das páginas: padrão visual baseado na página Venda.
+   -------------------------------------------------------------------------- */
+#view-indicadores > .indicator-page-header,
+#view-estoque > header,
+#view-venda > header,
+#view-humanos > header,
+#view-filiais > .filial-page-header,
+#view-exportacao > .export-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 22px;
+  padding: 0 0 14px;
+  border-bottom: 2px solid var(--border);
+}
+
+#view-indicadores > .indicator-page-header h2,
+#view-estoque > header h2,
+#view-venda > header h2,
+#view-humanos > header h2,
+#view-filiais > .filial-page-header h2,
+#view-exportacao > .export-page-header h2 {
+  margin: 0;
+}
+
+/* Os títulos das páginas não exibem textos de apoio/subtítulos. */
+#view-indicadores > .indicator-page-header p,
+#view-filiais > .filial-page-header p,
+#view-exportacao > .export-page-header p {
+  display: none;
+}
+
+/* O título de Estoque volta a aparecer ao lado da ação de cadastro. */
+#view-estoque > header h2 {
+  display: block;
+}
+
+/* Estoque passa a organizar título, pesquisa e conteúdo em linhas. */
+#view-estoque {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#view-estoque > header {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+#produto-pesquisa-form {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin-bottom: 20px;
+}
+
+/* Botões de ação permanecem no cabeçalho, sem competir com o título. */
+#view-estoque > header #btn-novo-produto,
+#view-humanos > header #btn-nova-pessoa {
+  width: auto;
+  max-width: 100%;
+  min-width: max-content;
+  flex: 0 0 auto;
+  font-size: clamp(1rem, 1.3vw, 1.2rem);
+}
+
+@media (max-width: 620px) {
+  #view-indicadores > .indicator-page-header,
+  #view-estoque > header,
+  #view-venda > header,
+  #view-humanos > header,
+  #view-filiais > .filial-page-header,
+  #view-exportacao > .export-page-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  #view-estoque > header,
+  #view-humanos > header {
+    margin-bottom: 18px;
+  }
+
+  #view-estoque > header #btn-novo-produto,
+  #view-humanos > header #btn-nova-pessoa,
+  #view-filiais > .filial-page-header #btn-nova-filial {
+    width: 100%;
+    min-width: 0;
   }
 }
